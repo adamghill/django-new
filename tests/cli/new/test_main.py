@@ -261,3 +261,28 @@ def test_django_version_arg(fake_fs, temp_path):
 
     pyproject_content = pyproject_path.read_text()
     assert f'"Django{django_version}"' in pyproject_content
+
+
+def test_pytest_version_args(fake_fs, temp_path):
+    """Create a project with custom pytest and pytest-django version specifiers."""
+    name = "pytest_version_test"
+    pytest_version = ">=8.3,<9.0"
+    pytest_django_version = ">=4.10,<5.0"
+
+    result = runner.invoke(
+        app,
+        [
+            name,
+            str(temp_path),
+            f"--pytest={pytest_version}",
+            f"--pytest-django={pytest_django_version}",
+        ],
+    )
+
+    assert result.exit_code == 0
+    assert_project(
+        path=temp_path,
+        name=name,
+        pytest_version=pytest_version,
+        pytest_django_version=pytest_django_version,
+    )

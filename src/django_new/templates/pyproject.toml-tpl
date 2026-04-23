@@ -6,3 +6,9 @@ readme = "README.md"
 dependencies = [
     "Django{{ django_version }}",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest{{ pytest_version }}",
+    "pytest-django{{ pytest_django_version }}",
+]

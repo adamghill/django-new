@@ -23,20 +23,61 @@ def assert_file_missing(path: Path):
     assert not path.exists()
 
 
-def assert_base_project(path: Path, name: str, django_version: str = ">=5"):
+def assert_pyproject_dev_pytest(
+    pyproject_path: Path,
+    pytest_version: str,
+    pytest_django_version: str,
+) -> None:
+    """Assert pytest and pytest-django are listed under [dependency-groups] dev, not only elsewhere."""
+    content = pyproject_path.read_text()
+    dev_block = (
+        "[dependency-groups]\n"
+        "dev = [\n"
+        f'    "pytest{pytest_version}",\n'
+        f'    "pytest-django{pytest_django_version}",\n'
+        "]"
+    )
+    assert dev_block in content
+
+
+def assert_base_project(
+    path: Path,
+    name: str,
+    django_version: str = ">=5",
+    pytest_version: str = ">=8.4",
+    pytest_django_version: str = ">=4.11",
+):
     print_directory_structure(path)
 
     assert_folder(path)
 
     assert_file(path / "manage.py")
-    assert_file(path / "pyproject.toml", f'name = "{name}"', f"Django{django_version}")
+    pyproject_path = path / "pyproject.toml"
+    assert_file(
+        pyproject_path,
+        f'name = "{name}"',
+        f"Django{django_version}",
+    )
+    assert_pyproject_dev_pytest(pyproject_path, pytest_version, pytest_django_version)
     assert_file(path / "README.md", f"# {name}")
     assert_file(path / ".gitignore")
     assert_file(path / ".env")
 
 
-def assert_project(path: Path, name: str, django_version: str = ">=5"):
-    assert_base_project(path=path, name=name, django_version=django_version)
+def assert_project(
+    path: Path,
+    name: str,
+    django_version: str = ">=5",
+    pytest_version: str = ">=8.4",
+    pytest_django_version: str = ">=4.11",
+):
+    assert_base_project(
+        path=path,
+        name=name,
+        django_version=django_version,
+        pytest_version=pytest_version,
+        pytest_django_version=pytest_django_version,
+    )
 
     assert_folder(path / "tests")
 
