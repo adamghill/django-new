@@ -29,4 +29,3 @@ uvx django-new
 - [Starters](starters/index.md)
 - [Project-only](project.md)
 - [App-only](app.md)
-- [Install package](installs/index.md)

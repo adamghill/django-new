@@ -84,15 +84,6 @@ starters/creating
 ```
 
 ```{toctree}
-:caption: Installs
-:maxdepth: 3
-:hidden:
-
-installs/index
-installs/creating
-```
-
-```{toctree}
 :caption: Advanced
 :maxdepth: 3
 :hidden:
