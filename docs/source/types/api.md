@@ -1,59 +1,65 @@
 # API
 
-Create a Django API application.
-
-## Quick Start
+Create a Django application that serves an API.
 
 ```bash
-uvx django-new --api
+uvx django-new --api [name] [folder]
+```
+
+## Application Structure
+
+```text
+.
+├── api
+│   ├── migrations
+│   │   └── __init__.py
+│   ├── __init__.py
+│   ├── admin.py
+│   ├── apps.py
+│   ├── models.py
+│   ├── urls.py
+│   └── views.py
+├── config
+│   ├── __init__.py
+│   ├── asgi.py
+│   ├── settings.py
+│   ├── urls.py
+│   └── wsgi.py
+├── tests
+│   ├── api
+│   │   └── __init__.py
+│   └── __init__.py
+├── .env
+├── .gitignore
+├── manage.py
+├── pyproject.toml
+└── README.md
 ```
 
 ## What's Included
 
-### CORS Support
-
-Pre-configured CORS headers for cross-origin requests:
+- An example view that returns JSON at `/api/`
+- A temporary redirect from `/` to `/api/`, which can be replaced in `config/urls.py`
 
 ```python
-INSTALLED_APPS = [
-    ...
-    'corsheaders',
-]
+from django.http import JsonResponse
 
-MIDDLEWARE = [
-    'corsheaders.middleware.CorsMiddleware',
-    ...
-]
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-    "http://localhost:8080",
-]
+def index(request):
+    return JsonResponse({"message": "Hello from api!"})
 ```
 
-## Project Structure
+When an API is added to an existing project, its URLs are under the name of the app, e.g. `/new_api/`, and there is no redirect.
 
-```
-myapi/
-├── manage.py
-├── myapi/
-│   ├── __init__.py
-│   ├── settings.py
-│   ├── urls.py
-│   ├── wsgi.py
-│   └── asgi.py
-├── api/
-│   ├── __init__.py
-│   ├── serializers.py
-│   ├── views.py
-│   ├── urls.py
-│   └── permissions.py
-├── tests/
-├── pyproject.toml
-├── README.md
-└── .gitignore
-```
+With `--minimal`, the example view is at `/`.
 
-## Creating an API
+## Next Steps
 
-...
+`django-new` does not choose an API framework. Plain Django views are enough for a small API, but a framework helps with validation, authentication, and interactive documentation. Popular options:
+
+- [Django REST framework](https://www.django-rest-framework.org/tutorial/quickstart/), with [drf-spectacular](https://drf-spectacular.readthedocs.io/) for OpenAPI documentation
+- [Django Ninja](https://django-ninja.dev/tutorial/), which includes OpenAPI documentation
+
+Django's [community ecosystem](https://www.djangoproject.com/community/ecosystem/#api-development) page has more packages for APIs, authentication, background tasks, and other features.
+
+If the API is called by a browser from a different domain, it will also need [django-cors-headers](https://github.com/adamchainz/django-cors-headers).

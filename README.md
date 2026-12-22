@@ -36,6 +36,7 @@
 - Knowing when to use either `django-admin` or `manage.py` is a common source of confusion.
 - The `DJANGO_SETTINGS_MODULE` environment variable is flexible, but annoying to deal with; there should be simpler patterns for managing different environments.
 - Having a slightly non-ideal standard that mostly works for a majority of developers is better than no standard at all.
+- Be opinionated about structure and wiring, but neutral about libraries. See [the decision record](docs/adr/0007-opinionated-structure-neutral-libraries.md) for how to evaluate new features.
 
 ### Hot takes 🔥
 
@@ -58,6 +59,16 @@ uvx django-new [--api | --data | --web | --worker] [name] [folder]
 - `.gitignore` - `git` configuration
 - `pyproject.toml` - Configuration and dependencies
 - `README.md` - Documentation
+
+### Environment variables
+
+`settings.py` reads `DEBUG`, `SECRET_KEY`, and `ALLOWED_HOSTS` from environment variables, and falls back to defaults for local development. Use `uv` to load them from `.env`:
+
+```bash
+uv run --env-file .env python manage.py runserver
+```
+
+`.env` is ignored by `git`. Set real values for all three variables in production.
 
 ### Interactive mode
 
@@ -260,6 +271,8 @@ uvx django-new --minimal [name] [folder]
 │   ├── views.py
 │   └── wsgi.py
 ├── tests
+│   ├── {name}
+│   │   └── __init__.py
 │   └── __init__.py
 ├── .env
 ├── .gitignore

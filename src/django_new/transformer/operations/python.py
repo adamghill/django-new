@@ -1,6 +1,8 @@
 from pathlib import Path
 
 import libcst as cst
+from libcst.codemod import CodemodContext
+from libcst.codemod.visitors import AddImportsVisitor
 
 from django_new.formatters.python import format_string
 from django_new.transformer.operations import Operation
@@ -98,34 +100,72 @@ class AppendToList(PythonOperation):
             # Get existing elements
             elements = list(node.value.elements)
 
-            # Preserve the existing list's trailing-comma style so that formatters
-            # keep multi-line lists expanded instead of collapsing them.
-            has_trailing_comma = bool(elements) and isinstance(elements[-1].comma, cst.Comma)
-            new_element = cst.Element(
-                value=value_node, comma=cst.Comma() if has_trailing_comma else cst.MaybeSentinel.DEFAULT
-            )
+            new_element = cst.Element(value=value_node)
 
-            # Insert at position
+            # Find the position to insert at
             if self.after:
-                insert_pos = 0
+                index = 0
                 for i, element in enumerate(elements):
                     # Get the code for the element value to compare
                     element_code = cst.Module([]).code_for_node(element.value).strip()
                     if element_code == self.after:
-                        insert_pos = i + 1
+                        index = i + 1
                         break
-                elements.insert(insert_pos, new_element)
             elif self.position is None:
-                elements.append(new_element)
+                index = len(elements)
             elif self.position < 0:
                 # Negative indexing
-                insert_pos = len(elements) + self.position + 1
-                elements.insert(max(0, insert_pos), new_element)
+                index = max(0, len(elements) + self.position + 1)
             else:
-                elements.insert(min(self.position, len(elements)), new_element)
+                index = min(self.position, len(elements))
 
-            # Return updated node
-            return node.with_changes(value=node.value.with_changes(elements=elements))
+            return node.with_changes(value=self._insert_element(node.value, index, new_element))
+
+        def _insert_element(self, list_node: cst.List, index: int, new_element: cst.Element) -> cst.List:
+            """Insert an element, matching how the existing elements are laid out"""
+
+            elements = list(list_node.elements)
+
+            if not elements:
+                return list_node.with_changes(elements=[new_element])
+
+            separator = self._get_separator(list_node)
+
+            if index < len(elements):
+                elements.insert(index, new_element.with_changes(comma=cst.Comma(whitespace_after=separator)))
+
+                return list_node.with_changes(elements=elements)
+
+            # The new element is last, so it takes over the current last element's trailing comma (or lack of one)
+            last_element = elements[-1]
+            new_element = new_element.with_changes(comma=last_element.comma)
+            rbracket = list_node.rbracket
+            before_rbracket = rbracket.whitespace_before
+
+            if isinstance(separator, cst.ParenthesizedWhitespace) and isinstance(
+                before_rbracket, cst.ParenthesizedWhitespace
+            ):
+                # Comments after the last element are stored on the bracket; keep them next to that element
+                separator = before_rbracket.with_changes(indent=separator.indent, last_line=separator.last_line)
+                rbracket = rbracket.with_changes(
+                    whitespace_before=before_rbracket.with_changes(first_line=cst.TrailingWhitespace(), empty_lines=[])
+                )
+
+            elements[-1] = last_element.with_changes(comma=cst.Comma(whitespace_after=separator))
+
+            return list_node.with_changes(elements=[*elements, new_element], rbracket=rbracket)
+
+        def _get_separator(self, list_node: cst.List) -> cst.BaseParenthesizableWhitespace:
+            """Get the whitespace between elements: a newline and indent for multi-line lists, otherwise a space"""
+
+            candidates = [list_node.lbracket.whitespace_after]
+            candidates.extend(e.comma.whitespace_after for e in list_node.elements if isinstance(e.comma, cst.Comma))
+
+            for whitespace in candidates:
+                if isinstance(whitespace, cst.ParenthesizedWhitespace):
+                    return cst.ParenthesizedWhitespace(indent=whitespace.indent, last_line=whitespace.last_line)
+
+            return cst.SimpleWhitespace(" ")
 
     def __init__(self, name: str, value: str, position: int | None = None, after: str | None = None):
         self.name = name
@@ -151,3 +191,99 @@ class AppendToList(PythonOperation):
             raise ValueError(f"List '{self.name}' not found in file")
 
         return modified_tree.code
+
+
+class AddImport(PythonOperation):
+    """Add an import, e.g. `import os` or `from django.urls import include`, if it is missing"""
+
+    def __init__(self, module: str, name: str | None = None):
+        self.module = module
+        self.name = name
+
+    def description(self) -> str:
+        if self.name:
+            return f"Import {self.name} from {self.module}"
+
+        return f"Import {self.module}"
+
+    def apply(self, content: str) -> str:
+        context = CodemodContext()
+        AddImportsVisitor.add_needed_import(context, self.module, self.name)
+
+        return AddImportsVisitor(context).transform_module(cst.parse_module(content)).code
+
+
+class AssignVariable(PythonOperation):
+    """Replace the value of an existing top-level variable"""
+
+    class AssignVariableTransformer(cst.CSTTransformer):
+        def __init__(self, name: str, value: str):
+            self.name = name
+            self.value = value
+            self.found = False
+
+        def visit_ClassDef(self, _: cst.ClassDef) -> bool:  # noqa: N802
+            return False
+
+        def visit_FunctionDef(self, _: cst.FunctionDef) -> bool:  # noqa: N802
+            return False
+
+        def leave_Assign(self, _: cst.Assign, updated_node: cst.Assign) -> cst.CSTNode:  # noqa: N802
+            for target in updated_node.targets:
+                if isinstance(target.target, cst.Name) and target.target.value == self.name:
+                    self.found = True
+
+                    return updated_node.with_changes(value=cst.parse_expression(self.value))
+
+            return updated_node
+
+    def __init__(self, name: str, value: str):
+        self.name = name
+        self.value = value
+
+    def description(self) -> str:
+        return f"Assign {self.value} to {self.name}"
+
+    def apply(self, content: str) -> str:
+        transformer = self.AssignVariableTransformer(self.name, self.value)
+        modified_tree = cst.parse_module(content).visit(transformer)
+
+        if not transformer.found:
+            raise ValueError(f"Variable '{self.name}' not found in file")
+
+        return modified_tree.code
+
+
+class AddVariable(PythonOperation):
+    """Add a top-level variable on the line after another top-level variable"""
+
+    def __init__(self, name: str, value: str, after: str):
+        self.name = name
+        self.value = value
+        self.after = after
+
+    def description(self) -> str:
+        return f"Add {self.name} after {self.after}"
+
+    def apply(self, content: str) -> str:
+        module = cst.parse_module(content)
+        body = list(module.body)
+
+        for index, statement in enumerate(body):
+            if self._assigns_after(statement):
+                body.insert(index + 1, cst.parse_statement(f"{self.name} = {self.value}\n"))
+
+                return module.with_changes(body=body).code
+
+        raise ValueError(f"Variable '{self.after}' not found in file")
+
+    def _assigns_after(self, statement: cst.CSTNode) -> bool:
+        if not isinstance(statement, cst.SimpleStatementLine):
+            return False
+
+        return any(
+            isinstance(target.target, cst.Name) and target.target.value == self.after
+            for node in statement.body
+            if isinstance(node, cst.Assign)
+            for target in node.targets
+        )

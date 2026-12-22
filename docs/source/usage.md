@@ -21,11 +21,21 @@ uvx django-new
 
 ## Use cases
 
-- [API](use-cases/api.md)
-- [Data-only](use-cases/data.md)
-- [Website](use-cases/web.md)
-- [Worker](use-cases/worker.md)
-- [Minimal](minimal.md)
+- [API](types/api.md)
+- [Data-only](types/data.md)
+- [Website](types/web.md)
+- [Worker](types/worker.md)
+- [Minimal](types/minimal.md)
 - [Starters](starters/index.md)
 - [Project-only](project.md)
 - [App-only](app.md)
+
+## Environment variables
+
+`settings.py` reads `DEBUG`, `SECRET_KEY`, and `ALLOWED_HOSTS` from environment variables, and falls back to defaults for local development. Use `uv` to load them from `.env`:
+
+```bash
+uv run --env-file .env python manage.py runserver
+```
+
+`.env` is ignored by `git`. Set real values for all three variables in production.
