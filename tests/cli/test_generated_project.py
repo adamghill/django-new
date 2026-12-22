@@ -91,6 +91,21 @@ def test_urlpatterns_is_not_a_list(temp_path):
     assert_file(temp_path / "config/settings.py", "blog.apps.BlogConfig")
 
 
+def test_installed_apps_is_not_a_list(temp_path):
+    """The app is still created when `INSTALLED_APPS` can't be updated."""
+    create(temp_path, "site", "--project")
+    settings = temp_path / "config/settings.py"
+    original = settings.read_text().replace("INSTALLED_APPS = [", "INSTALLED_APPS = [] + [")
+    settings.write_text(original)
+
+    result = create(temp_path, "blog", "--data")
+
+    assert "blog.apps.BlogConfig" in " ".join(result.stderr.split())
+    assert "manually" in result.stderr
+    assert settings.read_text() == original
+    assert_file(temp_path / "blog/models.py")
+
+
 def test_minimal_web(temp_path):
     create(temp_path, "mini", "--minimal", "--web")
 

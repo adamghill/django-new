@@ -11,6 +11,7 @@
 - Add an index view to `--web` and `--api` apps.
 - Redirect `/` to `/api/` in new `--api` projects.
 - Add the `static` folder created by `--web` to `STATICFILES_DIRS`.
+- Show what to change by hand, instead of crashing, when `INSTALLED_APPS` can't be updated.
 - Support `--api`, `--data`, `--web`, and `--worker` with `--minimal`.
 
 ## 0.6.1

@@ -165,7 +165,15 @@ class AppCreator:
 
                 transformer = Transformation(root_path=self.folder)
                 operation = AppendToList(name="INSTALLED_APPS", value=f'"{fully_qualified_app_config_name}"')
-                transformer.modify_file(path=settings_path, operation=operation)
+
+                try:
+                    transformer.modify_file(path=settings_path, operation=operation)
+                except ValueError:
+                    stderr(
+                        f" · Could not update {settings_path}. "
+                        f'Add this to `INSTALLED_APPS` manually: "{fully_qualified_app_config_name}"'
+                    )
+                    return
 
                 stdout(
                     f" · [cyan]{fully_qualified_app_config_name}[/cyan] added to [cyan]INSTALLED_APPS[/cyan] in [blue][link file://{settings_path}]{settings_path.name}[/blue]"
