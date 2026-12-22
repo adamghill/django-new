@@ -12,6 +12,9 @@ class TomlOperation(Operation):
     def can_handle(self, path: Path) -> bool:
         return path.suffix == ".toml"
 
+    def format(self, content: str) -> str:
+        return content
+
 
 class AddKeyValue(TomlOperation):
     """Add a key-value pair to a TOML file"""

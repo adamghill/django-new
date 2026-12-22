@@ -17,5 +17,10 @@ class Operation(ABC):
 
     @abstractmethod
     def apply(self, content: str) -> str:
-        """Apply the operation to the given content and return the modified content"""
+        """Apply the operation to the given content"""
+        pass
+
+    @abstractmethod
+    def format(self, content: str) -> str:
+        """Format the given content"""
         pass

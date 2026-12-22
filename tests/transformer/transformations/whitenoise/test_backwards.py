@@ -1,7 +1,4 @@
-from django_new.transformer.transformations import WhitenoiseTransformation
-
-
-def test_whitenoise_backwards_rollback(fake_fs, temp_path):
+def test_whitenoise_backwards_rollback(fake_fs, temp_path, whitenoise_transformation):
     """Test that backwards function correctly rolls back all changes made by forwards"""
     # Create initial files
     original_pyproject = """[project]
@@ -17,8 +14,7 @@ STORAGES = {}
     (temp_path / "settings.py").write_text(original_settings)
 
     # Apply forwards transformation
-    transformation = WhitenoiseTransformation(root_path=temp_path)
-    transformation.forwards()
+    whitenoise_transformation.forwards()
 
     # Verify changes were applied
     pyproject_content = (temp_path / "pyproject.toml").read_text()
@@ -30,7 +26,7 @@ STORAGES = {}
     # assert '"whitenoise.storage.CompressedManifestStaticFilesStorage"' in settings_content
 
     # Apply backwards transformation
-    transformation.backwards()
+    whitenoise_transformation.backwards()
 
     # Verify everything was rolled back
     pyproject_content = (temp_path / "pyproject.toml").read_text()

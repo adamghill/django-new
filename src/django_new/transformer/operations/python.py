@@ -3,6 +3,7 @@ from typing import Any
 
 import libcst as cst
 
+from django_new.formatters.python import format_string
 from django_new.transformer.operations import Operation
 
 
@@ -11,6 +12,9 @@ class PythonOperation(Operation):
 
     def can_handle(self, path: Path) -> bool:
         return path.suffix.lower() == ".py"
+
+    def format(self, content: str) -> str:
+        return format_string(content)
 
 
 class AppendToList(PythonOperation):
@@ -91,10 +95,16 @@ class AppendToList(PythonOperation):
 
             # Parse the value as a CST element
             value_node = cst.parse_expression(self.value)
-            new_element = cst.Element(value=value_node)
 
             # Get existing elements
             elements = list(node.value.elements)
+
+            # Preserve the existing list's trailing-comma style so that formatters
+            # keep multi-line lists expanded instead of collapsing them.
+            has_trailing_comma = bool(elements) and isinstance(elements[-1].comma, cst.Comma)
+            new_element = cst.Element(
+                value=value_node, comma=cst.Comma() if has_trailing_comma else cst.MaybeSentinel.DEFAULT
+            )
 
             # Insert at position
             if self.after:
