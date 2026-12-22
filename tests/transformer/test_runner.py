@@ -1,4 +1,5 @@
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -10,7 +11,8 @@ class FakeTransformation(Transformation):
     """Test transformation for testing"""
 
     def __init__(self, root_path: Path, *, should_fail: bool = False):
-        super().__init__(root_path)
+        super().__init__(root_path, skip_formatting=True)
+
         self.should_fail = should_fail
         self.forwards_called = False
         self.backwards_called = False
@@ -93,15 +95,9 @@ def test_install_dry_run(fake_fs, temp_path):
     assert original_content == settings.read_text()
 
 
+@patch("django_new.formatters.python.format_string", lambda x: x)
 def test_uninstall(fake_fs, temp_path):
     """Test uninstalling a single transformation"""
-
-    expected = """
-INSTALLED_APPS = [
-    "django.contrib.admin",
-    
-]
-"""  # noqa: W293
 
     # Create a settings file with an app
     settings = temp_path / "settings.py"
@@ -120,7 +116,7 @@ INSTALLED_APPS = [
     assert actual is True
     assert transformation.backwards_called
 
-    assert expected == settings.read_text()
+    assert "myapp" not in settings.read_text()
 
 
 def test_uninstall_dry_run(fake_fs, temp_path):

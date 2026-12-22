@@ -6,3 +6,4 @@ readme = "README.md"
 dependencies = [
     "Django{{ django_version }}",
 ]
+

@@ -1,0 +1,24 @@
+- when installing a web, prompt to install whitenoise as well
+- run `uvx ruff format .` to format code after all changes are made?
+- how to know what version of whitenoise to install (for example)
+
+- use django's resource templates directly instead of calling startproject/startapp commands (which is slow?)
+- support api, web, worker for minimal project
+
+- settings.py -> settings/__init__.py, settings/base.py, settings/production.py
+
+# starter kits
+
+- guide to creating your own starter kit
+- document the template structure and how to extend it
+- add example starter kits to the repository
+- publish starter kits to a central registry
+- allow users to install and use starter kits from the registry
+
+
+
+- show . files in project tree in console
+- environment variables
+  - secret_key
+  - DEBUG
+  - ALLOWED_HOSTS

@@ -1,8 +1,7 @@
 from django_new.transformer import Runner
-from django_new.transformer.transformations import WhitenoiseTransformation
 
 
-def test_install(fake_fs, temp_path):
+def test_install(fake_fs, temp_path, whitenoise_transformation):
     # Create some minimal files
     (temp_path / "pyproject.toml").write_text("""
 [project]
@@ -17,14 +16,13 @@ STORAGES = {}
 
     runner = Runner(path=temp_path, dry_run=True)
 
-    migration = WhitenoiseTransformation(root_path=temp_path)
-    operations = runner.install(migration)
+    operations = runner.install(whitenoise_transformation)
 
     assert operations
     assert len(operations) == 4
 
     runner = Runner(path=temp_path, dry_run=False)
-    runner.install(migration)
+    runner.install(whitenoise_transformation)
 
     expected = """
 [project]
@@ -33,8 +31,7 @@ dependencies = ["whitenoise==6.6.0"]
     actual = (temp_path / "pyproject.toml").read_text()
     assert expected.strip() == actual.strip()
 
-    expected = """
-INSTALLED_APPS = ["whitenoise.runserver_nostatic"]
+    expected = """INSTALLED_APPS = ["whitenoise.runserver_nostatic"]
 MIDDLEWARE = ["django.middleware.security.SecurityMiddleware", "whitenoise.middleware.WhiteNoiseMiddleware"]
 STORAGES = {'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'}}
 """

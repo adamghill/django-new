@@ -171,3 +171,24 @@ SOME_VAR = ["django", "pytest"]
     actual = operation.apply(content)
 
     assert actual.strip() == expected.strip()
+
+
+def test_append_to_multiline_list_preserves_line_breaks():
+    """Appending to a multi-line list keeps each item on its own line after formatting."""
+    content = """
+INSTALLED_APPS = [
+    "django.contrib.staticfiles",
+]
+"""
+
+    expected = """
+INSTALLED_APPS = [
+    "django.contrib.staticfiles",
+    "gistmail.apps.GistmailConfig",
+]
+"""
+
+    operation = AppendToList(name="INSTALLED_APPS", value='"gistmail.apps.GistmailConfig"')
+    actual = operation.format(operation.apply(content))
+
+    assert actual.strip() == expected.strip()

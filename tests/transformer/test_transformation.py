@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from django_new.transformer import Transformation
@@ -7,6 +9,9 @@ from django_new.transformer.operations.toml import AddKeyValue
 
 class ConcreteTransformation(Transformation):
     """Concrete implementation for testing"""
+
+    def __init__(self, root_path: Path):
+        super().__init__(root_path, skip_formatting=True)
 
     def forwards(self):
         """Test implementation of forwards"""

@@ -3,8 +3,9 @@ import pytest
 from django_new.transformer.transformations import WhitenoiseTransformation
 
 
-def test_whitenoise_adds_package_to_pyproject(fake_fs, temp_path):
+def test_whitenoise_adds_package_to_pyproject(fake_fs, temp_path, whitenoise_transformation):
     """Test that whitenoise package is added to pyproject.toml dependencies"""
+
     # Create pyproject.toml with existing dependencies
     (temp_path / "pyproject.toml").write_text("""
 [project]
@@ -18,8 +19,7 @@ MIDDLEWARE = ['django.middleware.security.SecurityMiddleware']
 STORAGES = {}
 """)
 
-    transformation = WhitenoiseTransformation(root_path=temp_path)
-    transformation.forwards()
+    whitenoise_transformation.forwards()
 
     # Verify whitenoise was added to dependencies
     content = (temp_path / "pyproject.toml").read_text()
@@ -27,7 +27,7 @@ STORAGES = {}
     assert "django>=4.2" in content
 
 
-def test_whitenoise_adds_runserver_nostatic_to_installed_apps(fake_fs, temp_path):
+def test_whitenoise_adds_runserver_nostatic_to_installed_apps(fake_fs, temp_path, whitenoise_transformation):
     """Test that whitenoise.runserver_nostatic is added to INSTALLED_APPS"""
     (temp_path / "pyproject.toml").write_text("""
 [project]
@@ -40,8 +40,7 @@ MIDDLEWARE = ['django.middleware.security.SecurityMiddleware']
 STORAGES = {}
 """)
 
-    transformation = WhitenoiseTransformation(root_path=temp_path)
-    transformation.forwards()
+    whitenoise_transformation.forwards()
 
     content = (temp_path / "settings.py").read_text()
     assert '"whitenoise.runserver_nostatic"' in content
@@ -50,7 +49,7 @@ STORAGES = {}
     # assert content.index("whitenoise.runserver_nostatic") < content.index("django.contrib.admin")
 
 
-def test_whitenoise_adds_middleware_after_security(fake_fs, temp_path):
+def test_whitenoise_adds_middleware_after_security(fake_fs, temp_path, whitenoise_transformation):
     """Test that WhiteNoiseMiddleware is added after SecurityMiddleware"""
     (temp_path / "pyproject.toml").write_text("""
 [project]
@@ -66,8 +65,7 @@ MIDDLEWARE = [
 STORAGES = {}
 """)
 
-    transformation = WhitenoiseTransformation(root_path=temp_path)
-    transformation.forwards()
+    whitenoise_transformation.forwards()
 
     content = (temp_path / "settings.py").read_text()
     assert '"whitenoise.middleware.WhiteNoiseMiddleware"' in content
@@ -80,8 +78,9 @@ STORAGES = {}
     assert security_pos < whitenoise_pos < common_pos
 
 
-def test_whitenoise_configures_storages(fake_fs, temp_path):
+def test_whitenoise_configures_storages(fake_fs, temp_path, whitenoise_transformation):
     """Test that STORAGES is configured with CompressedManifestStaticFilesStorage"""
+
     (temp_path / "pyproject.toml").write_text("""
 [project]
 dependencies = ["django>=4.2"]
@@ -93,8 +92,7 @@ MIDDLEWARE = ["django.middleware.security.SecurityMiddleware"]
 STORAGES = {}
 """)
 
-    transformation = WhitenoiseTransformation(root_path=temp_path)
-    transformation.forwards()
+    whitenoise_transformation.forwards()
 
     content = (temp_path / "settings.py").read_text()
     assert "whitenoise.storage.CompressedManifestStaticFilesStorage" in content
@@ -102,8 +100,9 @@ STORAGES = {}
     assert "staticfiles" in content
 
 
-def test_whitenoise_raises_error_if_already_in_dependencies(fake_fs, temp_path):
+def test_whitenoise_raises_error_if_already_in_dependencies(fake_fs, temp_path, whitenoise_transformation):
     """Test that an error is raised if whitenoise is already in dependencies"""
+
     (temp_path / "pyproject.toml").write_text("""
 [project]
 dependencies = ["django>=4.2", "whitenoise>=6.0"]
@@ -115,14 +114,13 @@ MIDDLEWARE = ["django.middleware.security.SecurityMiddleware"]
 STORAGES = {}
 """)
 
-    transformation = WhitenoiseTransformation(root_path=temp_path)
-
     with pytest.raises(AssertionError, match="Whitenoise already installed"):
-        transformation.forwards()
+        whitenoise_transformation.forwards()
 
 
-def test_whitenoise_complete_transformation(fake_fs, temp_path):
+def test_whitenoise_complete_transformation(fake_fs, temp_path, whitenoise_transformation):
     """Test complete whitenoise transformation from minimal setup"""
+
     # Create minimal Django project files
     (temp_path / "pyproject.toml").write_text("""
 [project]
@@ -136,8 +134,7 @@ MIDDLEWARE = ["django.middleware.security.SecurityMiddleware"]
 STORAGES = {}
 """)
 
-    transformation = WhitenoiseTransformation(root_path=temp_path)
-    transformation.forwards()
+    whitenoise_transformation.forwards()
 
     # Verify pyproject.toml
     pyproject_content = (temp_path / "pyproject.toml").read_text()
@@ -170,7 +167,7 @@ STORAGES = {}
     # Mock a failure by making get_variable for STORAGES fail
     # (In this case we'll just verify rollback capability exists)
     try:
-        transformation.forwards()
+        whitenoise_transformation.forwards()
     except Exception:
         transformation.rollback_changes()
 
