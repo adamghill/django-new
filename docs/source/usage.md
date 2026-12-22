@@ -38,4 +38,6 @@ uvx django-new
 uv run --env-file .env python manage.py runserver
 ```
 
+`manage.py` shows a warning if `.env` exists, but is not loaded.
+
 `.env` is ignored by `git`. Set real values for all three variables in production.

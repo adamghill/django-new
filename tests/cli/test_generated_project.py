@@ -181,3 +181,30 @@ def test_customized_static_settings_are_kept(temp_path):
 
     assert "STATICFILES_DIRS" not in settings.read_text()
     assert "STATICFILES_DIRS" in result.stderr
+
+
+def run_manage(path, **env):
+    environ = {k: v for k, v in os.environ.items() if k not in ("SECRET_KEY", "RUN_MAIN")}
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "manage.py", "check"],
+        cwd=path,
+        env={**environ, **env},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    return result.stderr
+
+
+@pytest.mark.parametrize("flag", ["--project", "--minimal"])
+def test_warning_when_env_file_is_not_loaded(temp_path, flag):
+    create(temp_path, "mysite", flag)
+
+    assert run_manage(temp_path).count(".env is not loaded") == 1
+    assert ".env is not loaded" not in run_manage(temp_path, SECRET_KEY="secret")
+    # The auto-reload process of `runserver`
+    assert ".env is not loaded" not in run_manage(temp_path, RUN_MAIN="true")
+
+    (temp_path / ".env").unlink()
+    assert ".env is not loaded" not in run_manage(temp_path)
