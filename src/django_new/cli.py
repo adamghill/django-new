@@ -186,6 +186,17 @@ def create_project(
     ctx.obj["project_name"] = project_name
     ctx.obj["app_name"] = app_name
 
+    app_creator_class = AppCreator
+
+    if api:
+        app_creator_class = ApiAppCreator
+    elif data:
+        app_creator_class = DataAppCreator
+    elif web:
+        app_creator_class = WebAppCreator
+    elif worker:
+        app_creator_class = WorkerAppCreator
+
     console.print("Tasks\n", style="bold underline")
 
     try:
@@ -210,7 +221,9 @@ def create_project(
                 with console.status("Setting up your minimal project...", spinner="dots"):
                     logger.debug("Project doesn't exist; make minimal")
                     MinimalProjectCreator(name=app_name, folder=folder_path).create(
-                        python_version=python_version, django_version=django_version
+                        python_version=python_version,
+                        django_version=django_version,
+                        app_creator_class=app_creator_class,
                     )
             elif template:
                 with console.status("Setting up your project with starter kit...", spinner="dots"):
@@ -234,17 +247,14 @@ def create_project(
                 subclassed_app_name = None
 
             with console.status("Setting up your app...", spinner="dots"):
-                if api:
-                    ApiAppCreator(app_name=subclassed_app_name, folder=folder_path).create()
-                elif data:
-                    DataAppCreator(app_name=subclassed_app_name, folder=folder_path).create()
-                elif web:
-                    WebAppCreator(app_name=subclassed_app_name, folder=folder_path).create()
-                elif worker:
-                    WorkerAppCreator(app_name=subclassed_app_name, folder=folder_path).create()
-                else:
+                if app_creator_class is AppCreator:
                     # Always pass in the actual name for default apps
-                    AppCreator(app_name=app_name, folder=folder_path).create()
+                    subclassed_app_name = app_name
+
+                # The website in a new project is served from the root
+                url_prefix = "" if web and not project_already_existed else None
+
+                app_creator_class(app_name=subclassed_app_name, folder=folder_path, url_prefix=url_prefix).create()
     except CommandError as e:
         cmd_error = str(e)
         stderr(cmd_error)

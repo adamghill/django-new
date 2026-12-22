@@ -4,8 +4,8 @@ from pathlib import Path
 from django_new.parser import get_class_name
 from django_new.templater.django_template import TemplateFile, create_file
 from django_new.transformer import Transformation
-from django_new.transformer.operations.python import AppendToList
-from django_new.utils import call_command, stdout
+from django_new.transformer.operations.python import AddImport, AppendToList
+from django_new.utils import call_command, stderr, stdout
 
 logger = logging.getLogger(__name__)
 
@@ -14,7 +14,20 @@ CLASSIC_CONFIGURATION_PATH_NAME = "config"
 
 
 class AppCreator:
-    def __init__(self, app_name: str | None, folder: Path):
+    default_app_name: str | None = None
+
+    def __init__(
+        self, app_name: str | None, folder: Path, *, url_prefix: str | None = None, minimal_root: Path | None = None
+    ):
+        """Initialize the creator.
+
+        Args:
+            app_name: The name of the app (defaults to the default app name for the type of app)
+            folder: The folder to create the app in
+            url_prefix: Where the app's URLs are included in the project (defaults to the app name)
+            minimal_root: The project's root folder when the app is being merged into a minimal project
+        """
+
         self.app_name = app_name
 
         if self.app_name is None:
@@ -24,6 +37,9 @@ class AppCreator:
             raise ValueError("App name is unknown")
 
         self.folder = folder
+        self.url_prefix = f"{self.app_name}/" if url_prefix is None else url_prefix
+        self.is_minimal = minimal_root is not None
+        self.project_folder = minimal_root or folder
 
     def create(self) -> None:
         """Create a new Django app."""
@@ -40,22 +56,70 @@ class AppCreator:
         (self.folder / self.app_name / "tests.py").unlink(missing_ok=True)
 
         # Create tests directory with __init__.py
-        tests_dir = self.folder / "tests" / self.app_name
+        tests_dir = self.project_folder / "tests" / self.app_name
         tests_dir.mkdir(parents=True, exist_ok=True)
         (tests_dir / "__init__.py").touch(exist_ok=True)
         logger.debug(f"Created tests directory at {tests_dir}")
         stdout(f" · [blue][link file://{tests_dir}]tests/{self.app_name}/[/blue] directory created")
 
-        settings_path = self.folder / "settings.py"
-
-        # If settings cannot be found, look in "config" folder
-        if not settings_path.exists():
-            settings_path = self.folder / CLASSIC_CONFIGURATION_PATH_NAME / "settings.py"
+        settings_path = self.get_configuration_path("settings.py")
 
         if settings_path.exists():
             apps_path = self.folder / self.app_name / "apps.py"
 
             self.add_app_to_installed_apps(name=self.app_name, apps_path=apps_path, settings_path=settings_path)
+
+    def get_configuration_path(self, file_name: str) -> Path:
+        """Get the path to a project-level file, looking in the "config" folder if it isn't in the root."""
+
+        path = self.folder / file_name
+
+        if path.exists():
+            return path
+
+        return self.folder / CLASSIC_CONFIGURATION_PATH_NAME / file_name
+
+    def add_urls_to_project(self, *, has_index: bool = False) -> None:
+        """Create the app's `urls.py` and include it in the project's `urls.py`.
+
+        Minimal projects only have one `urls.py`, so the index view is added directly to it.
+        """
+
+        if self.is_minimal:
+            if not has_index:
+                return
+
+            url = 'path("", views.index, name="index")'
+            url_import = AddImport(self.app_name, "views")
+        else:
+            create_file(
+                template_file=TemplateFile(
+                    self.folder / self.app_name / "urls.py", {"app_name": self.app_name, "has_index": has_index}
+                ),
+                resource_path="templates/app_template",
+            )
+            url = f'path("{self.url_prefix}", include("{self.app_name}.urls"))'
+            url_import = AddImport("django.urls", "include")
+
+        urls_path = self.get_configuration_path("urls.py")
+
+        if not urls_path.exists():
+            logger.debug("Project urls.py doesn't exist")
+            return
+
+        transformer = Transformation(root_path=self.folder)
+
+        try:
+            # Append first because it fails, without changing the file, when `urlpatterns` isn't a plain list
+            transformer.modify_file(path=urls_path, operation=AppendToList(name="urlpatterns", value=url))
+        except ValueError:
+            stderr(f" · Could not update {urls_path}. Add this to `urlpatterns` manually: {url}")
+            return
+
+        transformer.modify_file(path=urls_path, operation=AddImport("django.urls", "path"))
+        transformer.modify_file(path=urls_path, operation=url_import)
+
+        stdout(f" · [cyan]{self.app_name}[/cyan] URLs added to [blue][link file://{urls_path}]{urls_path.name}[/blue]")
 
     def add_app_to_installed_apps(self, name: str, apps_path: Path, settings_path: Path):
         logger.debug(f"Add {name} to INSTALLED_APPS")
@@ -85,9 +149,7 @@ class ApiAppCreator(AppCreator):
     def create(self) -> None:
         super().create()
 
-        # Add urls.py
-        urls_template_file = TemplateFile(self.folder / self.app_name / "urls.py", {"app_name": self.app_name})
-        create_file(template_file=urls_template_file, resource_path="templates/app_template")
+        self.add_urls_to_project()
 
 
 class DataAppCreator(AppCreator):
@@ -107,14 +169,19 @@ class WebAppCreator(AppCreator):
         super().create()
 
         # Create project-level folder for static files
-        if not (self.folder / "static").exists():
-            (self.folder / "static/css").mkdir(parents=True, exist_ok=True)
-            (self.folder / "static/js").mkdir(parents=True, exist_ok=True)
-            (self.folder / "static/img").mkdir(parents=True, exist_ok=True)
+        if not (self.project_folder / "static").exists():
+            (self.project_folder / "static/css").mkdir(parents=True, exist_ok=True)
+            (self.project_folder / "static/js").mkdir(parents=True, exist_ok=True)
+            (self.project_folder / "static/img").mkdir(parents=True, exist_ok=True)
 
-        # Create urls.py
-        urls_template_file = TemplateFile(self.folder / self.app_name / "urls.py", {"app_name": self.app_name})
-        create_file(template_file=urls_template_file, resource_path="templates/app_template")
+        # Replace the empty views.py with one that has an index view
+        views_path = self.folder / self.app_name / "views.py"
+        views_path.unlink(missing_ok=True)
+        create_file(
+            template_file=TemplateFile(views_path, {"app_name": self.app_name}), resource_path="templates/app_template"
+        )
+
+        self.add_urls_to_project(has_index=True)
 
         # Create folder for templates
         (self.folder / self.app_name / "templates" / self.app_name).mkdir(parents=True, exist_ok=True)
