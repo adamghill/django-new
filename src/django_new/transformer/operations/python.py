@@ -287,3 +287,32 @@ class AddVariable(PythonOperation):
             if isinstance(node, cst.Assign)
             for target in node.targets
         )
+
+
+class AddFunctionCall(PythonOperation):
+    """Add a top-level function before another function, and call it at the start of that function"""
+
+    def __init__(self, function: str, caller: str):
+        self.function = cst.ensure_type(cst.parse_statement(function), cst.FunctionDef)
+        self.caller = caller
+
+    def description(self) -> str:
+        return f"Call {self.function.name.value} in {self.caller}"
+
+    def apply(self, content: str) -> str:
+        module = cst.parse_module(content)
+        body = list(module.body)
+
+        for index, statement in enumerate(body):
+            if isinstance(statement, cst.FunctionDef) and statement.name.value == self.caller:
+                caller_body = list(statement.body.body)
+                position = 1 if statement.get_docstring() is not None else 0
+                caller_body.insert(position, cst.parse_statement(f"{self.function.name.value}()"))
+
+                function = self.function.with_changes(leading_lines=[cst.EmptyLine(), cst.EmptyLine()])
+                caller = statement.with_changes(body=statement.body.with_changes(body=caller_body))
+                body[index : index + 1] = [function, caller]
+
+                return module.with_changes(body=body).code
+
+        raise ValueError(f"Function '{self.caller}' not found in file")
