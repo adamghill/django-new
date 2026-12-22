@@ -9,6 +9,7 @@
 - Add default patterns to the generated `.gitignore`, including `.env`.
 - Include the URLs of new `--api` and `--web` apps in the project's `urls.py`.
 - Add an index view to `--web` apps.
+- Add the `static` folder created by `--web` to `STATICFILES_DIRS`.
 - Support `--api`, `--data`, `--web`, and `--worker` with `--minimal`.
 
 ## 0.6.1
