@@ -29,6 +29,6 @@ Everything that is generated should also work immediately. An empty file that is
 
 ## Consequences
 
-- Generated projects only depend on Django, so some users will need to add libraries before they can do real work. The docs should point them to good options without endorsing one.
+- Generated projects only depend on Django, so some users will need to add libraries before they can do real work. The docs should point them to good options, like the packages in Django's [community ecosystem](https://www.djangoproject.com/community/ecosystem/), without endorsing one.
 - Requests to support a specific library should be answered with a starter or a docs link instead of a new flag.
 - `uv` is the exception: it is the documented way to run `django-new` and generated projects, but generated code doesn't import or require it.
