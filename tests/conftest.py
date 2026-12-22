@@ -7,8 +7,6 @@ import django
 import pytest
 from django.conf import settings
 
-from django_new.transformer.transformations import WhitenoiseTransformation
-
 # Monkeypatch _pytest.pathlib.bestrelpath to avoid ValueError with pyfakefs
 # Only needed when there is an error
 original_bestrelpath = _pytest.pathlib.bestrelpath
@@ -82,11 +80,6 @@ def fake_fs(fs, request):
     )
 
     return fs
-
-
-@pytest.fixture
-def whitenoise_transformation(temp_path) -> WhitenoiseTransformation:
-    return WhitenoiseTransformation(root_path=temp_path, skip_formatting=True)
 
 
 def pytest_configure():

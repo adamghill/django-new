@@ -22,7 +22,6 @@ from django_new.creators.project import (
     TemplateProjectCreator,
 )
 from django_new.summarizer import Summarizer
-from django_new.transformer import Runner, resolve_transformation
 from django_new.utils import console, stderr
 
 try:
@@ -42,7 +41,6 @@ class DjangoNewType(str, Enum):
     APPLICATION = "application"
     PROJECT = "project"
     APP = "app"
-    INSTALL = "install"
 
 
 def version_callback(show_version: Annotated[bool, typer.Option()] = False) -> None:  # noqa: FBT002
@@ -121,11 +119,6 @@ def create_project(
     extra_verbose: bool = typer.Option(  # noqa: ARG001, FBT001
         False, "--extra-verbose", "-vv", help="Enable extra verbose output for troubleshooting."
     ),
-    install: list[str] = typer.Option(  # noqa: B008
-        None,
-        "--install",
-        help="Install a Django package.",
-    ),
 ):
     """Create a new Django project."""
 
@@ -140,28 +133,17 @@ def create_project(
         raise typer.Exit(1)
 
     django_new_type = DjangoNewType.APPLICATION
-    is_defined_django_application_type = web or api or data or worker
 
     if project:
         django_new_type = DjangoNewType.PROJECT
     elif app:
         django_new_type = DjangoNewType.APP
-    elif install and not is_defined_django_application_type:
-        django_new_type = DjangoNewType.INSTALL
 
-        # If `name` is specified, use it as the folder name and reset `name` to `None`
-        if name is not None:
-            folder = name
-            name = None
-
-    if django_new_type == DjangoNewType.INSTALL:
-        console.print(Markdown("# Preparing to install packages ✨", style="green4"))
-    else:
-        console.print(Markdown(f"# Preparing to create a Django {django_new_type.value} ✨", style="green4"))
+    console.print(Markdown(f"# Preparing to create a Django {django_new_type.value} ✨", style="green4"))
     typer.echo()
 
     # Prompt for name
-    if name is None and django_new_type != DjangoNewType.INSTALL:
+    if name is None:
         while not name:
             name = Prompt.ask("[yellow]What would you like the application name to be[/yellow]").strip()
 
@@ -179,7 +161,7 @@ def create_project(
                 break
 
     # Prompt for folder
-    if folder is None and django_new_type != DjangoNewType.INSTALL:
+    if folder is None:
         default_folder = f"./{name}" if folder_has_files_or_directories(Path(".")) else "."
 
         folder = Prompt.ask(
@@ -188,28 +170,14 @@ def create_project(
         typer.echo()
 
     # Handle folder arg
-    if django_new_type == DjangoNewType.INSTALL:
-        folder_argument = folder if folder else "."
-        folder_path = Path(folder_argument).resolve()
-
-        if not folder_path.exists():
-            console.print(f"[red]Folder, [cyan]{folder_path}[/cyan], does not exist.[/red]")
-
-            raise typer.Exit(1)
-
-        project_already_existed = (folder_path / "manage.py").exists()
-    else:
-        (folder_path, project_already_existed) = get_folder_path(name, folder)
+    (folder_path, project_already_existed) = get_folder_path(name, folder)
 
     # Handle name normalization
     project_name = name
     app_name = None
 
-    if django_new_type not in (DjangoNewType.PROJECT, DjangoNewType.INSTALL):
-        if name is None and is_defined_django_application_type:
-            pass
-        else:
-            app_name = get_app_name(name)
+    if django_new_type != DjangoNewType.PROJECT:
+        app_name = get_app_name(name)
 
     # Set some metadata on the context for later
     ctx.ensure_object(dict)
@@ -222,7 +190,7 @@ def create_project(
 
     try:
         # Create project
-        if not app and django_new_type != DjangoNewType.INSTALL:
+        if not app:
             if project_already_existed:
                 logger.debug("Project already exists")
 
@@ -258,7 +226,7 @@ def create_project(
                     )
 
         # Create app
-        if not project and not minimal and not template and django_new_type != DjangoNewType.INSTALL:
+        if not project and not minimal and not template:
             subclassed_app_name = app_name
 
             if not project_already_existed:
@@ -277,20 +245,6 @@ def create_project(
                 else:
                     # Always pass in the actual name for default apps
                     AppCreator(app_name=app_name, folder=folder_path).create()
-
-        # Install transformation if requested
-        if install:
-            for transformation_name in install:
-                with console.status(f"Installing {transformation_name}...", spinner="dots"):
-                    try:
-                        transformation_cls = resolve_transformation(transformation_name)
-                        transformation = transformation_cls(root_path=folder_path)
-
-                        runner = Runner(path=folder_path)
-                        runner.install(transformation)
-                        console.print(f" · Installed [cyan]{transformation_name}[/cyan] package")
-                    except Exception as e:
-                        raise CommandError(f"Failed to install {transformation_name}: {e}") from e
     except CommandError as e:
         cmd_error = str(e)
         stderr(cmd_error)
