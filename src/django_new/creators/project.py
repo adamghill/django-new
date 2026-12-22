@@ -2,8 +2,12 @@ import logging
 from pathlib import Path
 from shutil import rmtree
 
+from django.core.management.utils import get_random_secret_key
+
 from django_new.creators.app import CLASSIC_CONFIGURATION_PATH_NAME, AppCreator
 from django_new.templater.django_template import TemplateFile, create_file
+from django_new.transformer import Transformation
+from django_new.transformer.operations.python import AddImport, AssignVariable
 from django_new.utils import call_command, stderr, stdout
 
 logger = logging.getLogger(__name__)
@@ -28,6 +32,8 @@ class ProjectCreator:
             f" · Project created at [blue][link file://{self.folder}]{self.folder}/[/blue] with configuration files in [blue][link file://{self.folder / self.name}]{self.name}/[/blue]"
         )
 
+        self.read_settings_from_environment()
+
         # Create `tests` directory and basic test configuration
         (self.folder / "tests").mkdir(exist_ok=True)
         (self.folder / "tests" / "__init__.py").write_text("")
@@ -44,7 +50,7 @@ class ProjectCreator:
             ),
             TemplateFile(self.folder / "README.md", {"name": project_name}),
             TemplateFile(self.folder / ".gitignore"),
-            TemplateFile(self.folder / ".env"),
+            TemplateFile(self.folder / ".env", {"secret_key": get_random_secret_key()}),
         )
 
         for template_file in template_files:
@@ -67,6 +73,26 @@ class ProjectCreator:
                     files += ", "
 
             stdout(f" · {files} created in the root directory")
+
+    def read_settings_from_environment(self) -> None:
+        """Update settings to use the variables in `.env`, with defaults that work for local development."""
+
+        settings_path = self.folder / self.name / "settings.py"
+        secret_key = f"django-insecure-{get_random_secret_key()}"
+
+        operations = (
+            AddImport("os"),
+            AssignVariable("SECRET_KEY", f'os.environ.get("SECRET_KEY", "{secret_key}")'),
+            AssignVariable("DEBUG", 'os.environ.get("DEBUG", "True").lower() in ("true", "1")'),
+            AssignVariable(
+                "ALLOWED_HOSTS",
+                '[host.strip() for host in os.environ.get("ALLOWED_HOSTS", "").split(",") if host.strip()]',
+            ),
+        )
+        transformation = Transformation(root_path=self.folder)
+
+        for operation in operations:
+            transformation.modify_file(path=settings_path, operation=operation)
 
 
 class TemplateProjectCreator(ProjectCreator):
@@ -94,7 +120,7 @@ class TemplateProjectCreator(ProjectCreator):
             ),
             TemplateFile(self.folder / "README.md", {"name": project_name}),
             TemplateFile(self.folder / ".gitignore"),
-            TemplateFile(self.folder / ".env"),
+            TemplateFile(self.folder / ".env", {"secret_key": get_random_secret_key()}),
         )
 
         for template_file in template_files:
@@ -115,17 +141,22 @@ class MinimalProjectCreator(ProjectCreator):
     def __init__(self, name: str, folder: str):
         super().__init__(name=name, folder=folder)
 
-    def create(self, python_version: str = ">=3.10", django_version: str = ">=5"):
+    def create(
+        self,
+        python_version: str = ">=3.10",
+        django_version: str = ">=5",
+        app_creator_class: type[AppCreator] = AppCreator,
+    ):
         """Create a minimal Django project.
 
         Args:
             python_version: Python version requirement string (e.g., '>=3.10')
             django_version: Django version requirement string (e.g., '>=5')
+            app_creator_class: Creator for the type of app to put in the project
         """
         super().create(python_version=python_version, django_version=django_version)
 
-        # TOOD: Support api, web, worker flags with minimal projects
-        AppCreator(app_name=self.name, folder=self.folder / self.name).create()
+        app_creator_class(app_name=self.name, folder=self.folder / self.name, minimal_root=self.folder).create()
 
         logger.debug("Move app to project folder")
         for item in (self.folder / self.name / self.name).iterdir():

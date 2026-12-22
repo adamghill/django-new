@@ -59,6 +59,16 @@ uvx django-new [--api | --data | --web | --worker] [name] [folder]
 - `pyproject.toml` - Configuration and dependencies
 - `README.md` - Documentation
 
+### Environment variables
+
+`settings.py` reads `DEBUG`, `SECRET_KEY`, and `ALLOWED_HOSTS` from environment variables, and falls back to defaults for local development. Use `uv` to load them from `.env`:
+
+```bash
+uv run --env-file .env python manage.py runserver
+```
+
+`.env` is ignored by `git`. Set real values for all three variables in production.
+
 ### Interactive mode
 
 When no arguments are provided, `django-new` will prompt you for the application name and folder location.
@@ -260,6 +270,8 @@ uvx django-new --minimal [name] [folder]
 │   ├── views.py
 │   └── wsgi.py
 ├── tests
+│   ├── {name}
+│   │   └── __init__.py
 │   └── __init__.py
 ├── .env
 ├── .gitignore

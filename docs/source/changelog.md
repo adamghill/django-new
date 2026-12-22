@@ -4,6 +4,12 @@
 
 - Remove the beta `--install` flag. `django-new` is now focused on creating projects and apps.
 - Format `settings.py` with `ruff` or `black`, if available, after adding an app to `INSTALLED_APPS`.
+- Keep multi-line lists tidy when neither `ruff` nor `black` is available.
+- Read `DEBUG`, `SECRET_KEY`, and `ALLOWED_HOSTS` from environment variables in new projects.
+- Add default patterns to the generated `.gitignore`, including `.env`.
+- Include the URLs of new `--api` and `--web` apps in the project's `urls.py`.
+- Add an index view to `--web` apps.
+- Support `--api`, `--data`, `--web`, and `--worker` with `--minimal`.
 
 ## 0.6.1
 
