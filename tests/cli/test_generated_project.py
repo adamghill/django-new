@@ -16,7 +16,7 @@ GET_STATUS = """
 import django; django.setup()
 from django.test import Client
 response = Client(headers={"host": "localhost"}).get("%s")
-print(response.status_code, response.content.decode()[:100])
+print(response.status_code, response.headers.get("Location") or response.content.decode()[:100])
 """
 
 
@@ -58,6 +58,14 @@ def test_web(temp_path):
     )
 
 
+def test_api(temp_path):
+    create(temp_path, "shop", "--api")
+
+    assert run_python(temp_path, GET_STATUS % "/api/") == '200 {"message": "Hello from api!"}'
+    # Temporary, because browsers cache permanent redirects
+    assert run_python(temp_path, GET_STATUS % "/") == "302 /api/"
+
+
 def test_add_apps_to_existing_project(temp_path):
     create(temp_path, "site", "--web")
     create(temp_path, "blog", "--web")
@@ -65,7 +73,8 @@ def test_add_apps_to_existing_project(temp_path):
 
     assert run_python(temp_path, GET_STATUS % "/") == "200 Hello from web!"
     assert run_python(temp_path, GET_STATUS % "/blog/") == "200 Hello from blog!"
-    assert_file(temp_path / "config/urls.py", 'path("v1/", include("v1.urls"))')
+    assert run_python(temp_path, GET_STATUS % "/v1/") == '200 {"message": "Hello from v1!"}'
+    assert "RedirectView" not in (temp_path / "config/urls.py").read_text()
 
 
 def test_urlpatterns_is_not_a_list(temp_path):
@@ -90,6 +99,13 @@ def test_minimal_web(temp_path):
     assert_file(temp_path / "tests/mini/__init__.py")
     assert_file_missing(temp_path / "mini/tests")
     assert_file_missing(temp_path / "mini/mini")
+
+
+def test_minimal_api(temp_path):
+    create(temp_path, "mini", "--minimal", "--api")
+
+    actual = run_python(temp_path, GET_STATUS % "/", settings="mini.settings")
+    assert actual == '200 {"message": "Hello from mini!"}'
 
 
 @pytest.mark.parametrize(
