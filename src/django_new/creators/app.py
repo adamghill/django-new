@@ -4,7 +4,7 @@ from pathlib import Path
 from django_new.parser import get_class_name
 from django_new.templater.django_template import TemplateFile, create_file
 from django_new.transformer import Transformation
-from django_new.transformer.operations.python import AddImport, AppendToList
+from django_new.transformer.operations.python import AddImport, AddVariable, AppendToList
 from django_new.utils import call_command, stderr, stdout
 
 logger = logging.getLogger(__name__)
@@ -121,6 +121,31 @@ class AppCreator:
 
         stdout(f" · [cyan]{self.app_name}[/cyan] URLs added to [blue][link file://{urls_path}]{urls_path.name}[/blue]")
 
+    def add_static_folder_to_settings(self) -> None:
+        """Add the project-level static folder to `STATICFILES_DIRS`."""
+
+        settings_path = self.get_configuration_path("settings.py")
+
+        if not settings_path.exists():
+            return
+
+        content = settings_path.read_text()
+        value = '[BASE_DIR / "static"]'
+
+        # Don't guess when static files are already customized, e.g. `STATIC_ROOT` might be the same folder
+        is_customized = "STATICFILES_DIRS" in content or "STATIC_ROOT" in content
+
+        if not is_customized and "BASE_DIR = " in content:
+            operation = AddVariable("STATICFILES_DIRS", value, after="STATIC_URL")
+
+            try:
+                Transformation(root_path=self.folder).modify_file(path=settings_path, operation=operation)
+                return
+            except ValueError:
+                logger.debug("STATIC_URL is not in the settings file")
+
+        stderr(f" · Check that `STATICFILES_DIRS` in {settings_path} includes the new static/ folder, e.g. {value}")
+
     def add_app_to_installed_apps(self, name: str, apps_path: Path, settings_path: Path):
         logger.debug(f"Add {name} to INSTALLED_APPS")
 
@@ -169,10 +194,15 @@ class WebAppCreator(AppCreator):
         super().create()
 
         # Create project-level folder for static files
-        if not (self.project_folder / "static").exists():
-            (self.project_folder / "static/css").mkdir(parents=True, exist_ok=True)
-            (self.project_folder / "static/js").mkdir(parents=True, exist_ok=True)
-            (self.project_folder / "static/img").mkdir(parents=True, exist_ok=True)
+        static_path = self.project_folder / "static"
+
+        if not static_path.exists():
+            for name in ("css", "js", "img"):
+                (static_path / name).mkdir(parents=True, exist_ok=True)
+                # Keep the empty folder in git, so that `STATICFILES_DIRS` is valid in a fresh clone
+                (static_path / name / ".gitkeep").touch()
+
+            self.add_static_folder_to_settings()
 
         # Replace the empty views.py with one that has an index view
         views_path = self.folder / self.app_name / "views.py"

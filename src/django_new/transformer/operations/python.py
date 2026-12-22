@@ -252,3 +252,38 @@ class AssignVariable(PythonOperation):
             raise ValueError(f"Variable '{self.name}' not found in file")
 
         return modified_tree.code
+
+
+class AddVariable(PythonOperation):
+    """Add a top-level variable on the line after another top-level variable"""
+
+    def __init__(self, name: str, value: str, after: str):
+        self.name = name
+        self.value = value
+        self.after = after
+
+    def description(self) -> str:
+        return f"Add {self.name} after {self.after}"
+
+    def apply(self, content: str) -> str:
+        module = cst.parse_module(content)
+        body = list(module.body)
+
+        for index, statement in enumerate(body):
+            if self._assigns_after(statement):
+                body.insert(index + 1, cst.parse_statement(f"{self.name} = {self.value}\n"))
+
+                return module.with_changes(body=body).code
+
+        raise ValueError(f"Variable '{self.after}' not found in file")
+
+    def _assigns_after(self, statement: cst.CSTNode) -> bool:
+        if not isinstance(statement, cst.SimpleStatementLine):
+            return False
+
+        return any(
+            isinstance(target.target, cst.Name) and target.target.value == self.after
+            for node in statement.body
+            if isinstance(node, cst.Assign)
+            for target in node.targets
+        )

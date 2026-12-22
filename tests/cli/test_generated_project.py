@@ -115,3 +115,38 @@ def test_settings_from_environment(temp_path):
     assert_file(temp_path / ".env", "DEBUG=True", "SECRET_KEY='")
     assert_file(temp_path / ".gitignore", ".env")
     assert "--env-file .env" in " ".join(result.output.split())
+
+
+FIND_STATIC = """
+import django; django.setup()
+from django.contrib.staticfiles import finders
+from django.core.management import call_command
+print(bool(finders.find("css/site.css")))
+call_command("check", fail_level="WARNING")
+"""
+
+
+@pytest.mark.parametrize(("args", "settings"), [((), "config.settings"), (("--minimal",), "mini.settings")])
+def test_static_files_are_found(temp_path, args, settings):
+    create(temp_path, "mini", "--web", *args)
+    (temp_path / "static/css/site.css").write_text("")
+
+    assert run_python(temp_path, FIND_STATIC, settings=settings).startswith("True")
+
+
+def test_second_web_app_does_not_change_static_settings(temp_path):
+    create(temp_path, "site", "--web")
+    create(temp_path, "blog", "--web")
+
+    assert (temp_path / "config/settings.py").read_text().count("STATICFILES_DIRS") == 1
+
+
+def test_customized_static_settings_are_kept(temp_path):
+    create(temp_path, "site", "--project")
+    settings = temp_path / "config/settings.py"
+    settings.write_text(settings.read_text() + 'STATIC_ROOT = BASE_DIR / "static"\n')
+
+    result = create(temp_path, "blog", "--web")
+
+    assert "STATICFILES_DIRS" not in settings.read_text()
+    assert "STATICFILES_DIRS" in result.stderr
