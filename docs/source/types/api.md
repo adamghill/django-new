@@ -60,4 +60,6 @@ With `--minimal`, the example view is at `/`.
 - [Django REST framework](https://www.django-rest-framework.org/tutorial/quickstart/), with [drf-spectacular](https://drf-spectacular.readthedocs.io/) for OpenAPI documentation
 - [Django Ninja](https://django-ninja.dev/tutorial/), which includes OpenAPI documentation
 
+Django's [community ecosystem](https://www.djangoproject.com/community/ecosystem/#api-development) page has more packages for APIs, authentication, background tasks, and other features.
+
 If the API is called by a browser from a different domain, it will also need [django-cors-headers](https://github.com/adamchainz/django-cors-headers).
