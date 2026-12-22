@@ -17,14 +17,14 @@ class AppCreator:
     default_app_name: str | None = None
 
     def __init__(
-        self, app_name: str | None, folder: Path, *, url_prefix: str | None = None, minimal_root: Path | None = None
+        self, app_name: str | None, folder: Path, *, is_new_project: bool = False, minimal_root: Path | None = None
     ):
         """Initialize the creator.
 
         Args:
             app_name: The name of the app (defaults to the default app name for the type of app)
             folder: The folder to create the app in
-            url_prefix: Where the app's URLs are included in the project (defaults to the app name)
+            is_new_project: Whether the app is the first one in a project that was just created
             minimal_root: The project's root folder when the app is being merged into a minimal project
         """
 
@@ -37,7 +37,7 @@ class AppCreator:
             raise ValueError("App name is unknown")
 
         self.folder = folder
-        self.url_prefix = f"{self.app_name}/" if url_prefix is None else url_prefix
+        self.is_new_project = is_new_project
         self.is_minimal = minimal_root is not None
         self.project_folder = minimal_root or folder
 
@@ -79,26 +79,34 @@ class AppCreator:
 
         return self.folder / CLASSIC_CONFIGURATION_PATH_NAME / file_name
 
-    def add_urls_to_project(self, *, has_index: bool = False) -> None:
+    def create_index_view(self, resource_path: str) -> None:
+        """Replace the empty `views.py` from `startapp` with one that has an index view."""
+
+        views_path = self.folder / self.app_name / "views.py"
+        views_path.unlink(missing_ok=True)
+        create_file(template_file=TemplateFile(views_path, {"app_name": self.app_name}), resource_path=resource_path)
+
+    def add_urls_to_project(self, *, prefix: str | None = None) -> None:
         """Create the app's `urls.py` and include it in the project's `urls.py`.
 
         Minimal projects only have one `urls.py`, so the index view is added directly to it.
+
+        Args:
+            prefix: Where the app's URLs are included in the project (defaults to the app name)
         """
 
-        if self.is_minimal:
-            if not has_index:
-                return
+        if prefix is None:
+            prefix = f"{self.app_name}/"
 
+        if self.is_minimal:
             url = 'path("", views.index, name="index")'
             url_import = AddImport(self.app_name, "views")
         else:
             create_file(
-                template_file=TemplateFile(
-                    self.folder / self.app_name / "urls.py", {"app_name": self.app_name, "has_index": has_index}
-                ),
+                template_file=TemplateFile(self.folder / self.app_name / "urls.py", {"app_name": self.app_name}),
                 resource_path="templates/app_template",
             )
-            url = f'path("{self.url_prefix}", include("{self.app_name}.urls"))'
+            url = f'path("{prefix}", include("{self.app_name}.urls"))'
             url_import = AddImport("django.urls", "include")
 
         urls_path = self.get_configuration_path("urls.py")
@@ -174,7 +182,24 @@ class ApiAppCreator(AppCreator):
     def create(self) -> None:
         super().create()
 
+        self.create_index_view(resource_path="templates/api_template")
         self.add_urls_to_project()
+
+        if self.is_new_project:
+            self.redirect_root_to_index()
+
+    def redirect_root_to_index(self) -> None:
+        """Redirect `/` to the API, because otherwise it would be a 404 in a new project."""
+
+        urls_path = self.get_configuration_path("urls.py")
+        url = f'path("", RedirectView.as_view(pattern_name="{self.app_name}:index"))'
+        transformation = Transformation(root_path=self.folder)
+
+        for operation in (
+            AppendToList(name="urlpatterns", value=url),
+            AddImport("django.views.generic", "RedirectView"),
+        ):
+            transformation.modify_file(path=urls_path, operation=operation)
 
 
 class DataAppCreator(AppCreator):
@@ -204,14 +229,10 @@ class WebAppCreator(AppCreator):
 
             self.add_static_folder_to_settings()
 
-        # Replace the empty views.py with one that has an index view
-        views_path = self.folder / self.app_name / "views.py"
-        views_path.unlink(missing_ok=True)
-        create_file(
-            template_file=TemplateFile(views_path, {"app_name": self.app_name}), resource_path="templates/app_template"
-        )
+        self.create_index_view(resource_path="templates/app_template")
 
-        self.add_urls_to_project(has_index=True)
+        # The website in a new project is served from the root
+        self.add_urls_to_project(prefix="" if self.is_new_project else None)
 
         # Create folder for templates
         (self.folder / self.app_name / "templates" / self.app_name).mkdir(parents=True, exist_ok=True)
