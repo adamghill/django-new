@@ -7,10 +7,20 @@ from django.core.management.utils import get_random_secret_key
 from django_new.creators.app import CLASSIC_CONFIGURATION_PATH_NAME, AppCreator
 from django_new.templater.django_template import TemplateFile, create_file
 from django_new.transformer import Transformation
-from django_new.transformer.operations.python import AddImport, AssignVariable
+from django_new.transformer.operations.python import AddFunctionCall, AddImport, AssignVariable
 from django_new.utils import call_command, stderr, stdout
 
 logger = logging.getLogger(__name__)
+
+# `runserver` sets `RUN_MAIN` in its auto-reload process, so checking it prevents showing the warning twice
+WARN_FUNCTION = '''
+def warn_if_env_file_is_not_loaded():
+    """Show a warning when there is a `.env` file, but its variables are not in the environment."""
+    env_file = Path(__file__).resolve().parent / ".env"
+
+    if env_file.exists() and "SECRET_KEY" not in os.environ and "RUN_MAIN" not in os.environ:
+        print("Warning: .env is not loaded. Use `uv run --env-file .env python manage.py ...`", file=sys.stderr)
+'''
 
 
 class ProjectCreator:
@@ -33,6 +43,7 @@ class ProjectCreator:
         )
 
         self.read_settings_from_environment()
+        self.warn_if_env_file_is_not_loaded()
 
         # Create `tests` directory and basic test configuration
         (self.folder / "tests").mkdir(exist_ok=True)
@@ -73,6 +84,14 @@ class ProjectCreator:
                     files += ", "
 
             stdout(f" · {files} created in the root directory")
+
+    def warn_if_env_file_is_not_loaded(self) -> None:
+        """Update `manage.py` to show a warning when `.env` is ignored."""
+
+        transformation = Transformation(root_path=self.folder)
+
+        for operation in (AddImport("pathlib", "Path"), AddFunctionCall(WARN_FUNCTION, caller="main")):
+            transformation.modify_file(path="manage.py", operation=operation)
 
     def read_settings_from_environment(self) -> None:
         """Update settings to use the variables in `.env`, with defaults that work for local development."""
