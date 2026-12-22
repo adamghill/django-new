@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
+# from django_new.formatters.python import format_string
 from django_new.transformer.operations import Operation
 from django_new.transformer.operations.python import GetVariable as PythonGetVariable
 from django_new.transformer.operations.toml import GetVariable as TomlGetVariable
@@ -14,8 +15,9 @@ logger = logging.getLogger(__name__)
 class Transformation:
     """Base class for transformations"""
 
-    def __init__(self, root_path: Path):
+    def __init__(self, root_path: Path, skip_formatting: bool = False):
         self.root_path = Path(root_path)
+        self.skip_formatting = skip_formatting
         self._changes = []
 
     def forwards(self):
@@ -99,6 +101,10 @@ class Transformation:
         # Apply operation
         new_content = operation.apply(content)
 
+        # Format new content if needed
+        if not self.skip_formatting:
+            new_content = operation.format(new_content)
+
         # Write new content to file
         path.write_text(new_content)
 
@@ -172,7 +178,7 @@ class Runner:
                 try:
                     transformation.forwards()
 
-                    return self._operations
+                    # return self._operations
                 finally:
                     transformation.modify_file = original_modify
             else:
@@ -183,6 +189,17 @@ class Runner:
                     transformation.rollback_changes()
 
                     raise
+
+        if self.dry_run:
+            return self._operations
+
+        # for transformation in transformations:
+        #     original_modify = transformation.modify_file
+
+        #     def track_operation(path, operation):
+        #         self._operations.append((path, operation))
+
+        #     transformation.modify_file = track_operation
 
         return True
 

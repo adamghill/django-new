@@ -7,6 +7,8 @@ import django
 import pytest
 from django.conf import settings
 
+from django_new.transformer.transformations import WhitenoiseTransformation
+
 # Monkeypatch _pytest.pathlib.bestrelpath to avoid ValueError with pyfakefs
 # Only needed when there is an error
 original_bestrelpath = _pytest.pathlib.bestrelpath
@@ -38,12 +40,12 @@ def pytest_addoption(parser):
 
 @pytest.fixture
 def fake_fs(fs, request):
-    """Configure pyfakefs to allow access to template files.
+    """Configure pyfakefs to allow access to real files as needed.
 
     This fixture extends the standard pyfakefs `fs` fixture to:
     1. Skip patching Django modules so management commands work
-    2. Allow access to the real django_new package files (especially templates)
-    3. Use the fake filesystem for test operations
+    2. Allow access to the real django_new package files for templates
+    3. Allow access to the real tests package files
     """
 
     if request.config.getoption("--real-fs"):
@@ -56,6 +58,12 @@ def fake_fs(fs, request):
     python_lib = project_root / ".venv" / "lib"
     fs.add_real_directory(
         str(python_lib),
+        read_only=True,
+    )
+
+    python_bin = project_root / ".venv" / "bin"
+    fs.add_real_directory(
+        str(python_bin),
         read_only=True,
     )
 
@@ -74,6 +82,11 @@ def fake_fs(fs, request):
     )
 
     return fs
+
+
+@pytest.fixture
+def whitenoise_transformation(temp_path) -> WhitenoiseTransformation:
+    return WhitenoiseTransformation(root_path=temp_path, skip_formatting=True)
 
 
 def pytest_configure():
