@@ -2,3 +2,14 @@ src/django_new.egg-info/
 *.DS_Store
 .vscode
 _
+# Python
+__pycache__/
+
+# Coverage
+.coverage
+.coverage.*
+coverage.json
+
+# Generated docs
+docs/build/
+docs/source/api/
