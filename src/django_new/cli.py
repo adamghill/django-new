@@ -251,10 +251,9 @@ def create_project(
                     # Always pass in the actual name for default apps
                     subclassed_app_name = app_name
 
-                # The website in a new project is served from the root
-                url_prefix = "" if web and not project_already_existed else None
-
-                app_creator_class(app_name=subclassed_app_name, folder=folder_path, url_prefix=url_prefix).create()
+                app_creator_class(
+                    app_name=subclassed_app_name, folder=folder_path, is_new_project=not project_already_existed
+                ).create()
     except CommandError as e:
         cmd_error = str(e)
         stderr(cmd_error)

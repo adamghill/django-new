@@ -15,11 +15,11 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.urls import path
-{% if has_index %}
+
 from {{app_name}} import views
 
 app_name = "{{app_name}}"
-{% endif %}
-urlpatterns = [{% if has_index %}
+
+urlpatterns = [
     path("", views.index, name="index"),
-{% endif %}]
+]
