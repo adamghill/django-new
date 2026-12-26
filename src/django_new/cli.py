@@ -92,7 +92,7 @@ def create_project(
     python_version: str = typer.Option(
         ">=3.10",
         "--python",
-        help="Python version requirement (e.g., '>=3.10', '>=3.9,<3.12').",
+        help="Python version requirement (e.g., '>=3.10', '>=3.12,<3.15').",
     ),
     django_version: str = typer.Option(
         ">=5",
