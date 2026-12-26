@@ -3,8 +3,6 @@ import sys
 from pathlib import Path
 from unittest.mock import patch
 
-from typer.testing import CliRunner
-
 from django_new.cli import typer_app as app
 from tests.assertions import (
     assert_api,
@@ -17,8 +15,9 @@ from tests.assertions import (
     assert_web,
     assert_worker,
 )
+from tests.runner import Runner
 
-runner = CliRunner(catch_exceptions=False)
+runner = Runner()
 
 
 def test(fake_fs, temp_path):

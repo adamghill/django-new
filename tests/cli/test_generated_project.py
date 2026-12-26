@@ -5,12 +5,12 @@ import subprocess
 import sys
 
 import pytest
-from typer.testing import CliRunner
 
 from django_new.cli import typer_app as app
 from tests.assertions import assert_file, assert_file_missing, assert_folder
+from tests.runner import Runner
 
-runner = CliRunner(catch_exceptions=False)
+runner = Runner()
 
 GET_STATUS = """
 import django; django.setup()

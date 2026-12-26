@@ -1,7 +1,5 @@
 from unittest.mock import patch
 
-from typer.testing import CliRunner
-
 from django_new.cli import typer_app as app
 from tests.assertions import (
     assert_base_app,
@@ -9,8 +7,9 @@ from tests.assertions import (
     assert_file,
     assert_file_missing,
 )
+from tests.runner import Runner
 
-runner = CliRunner(catch_exceptions=False)
+runner = Runner()
 
 
 def test(temp_path):
