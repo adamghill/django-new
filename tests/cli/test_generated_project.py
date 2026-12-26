@@ -143,7 +143,7 @@ def test_settings_from_environment(temp_path):
     actual = run_python(temp_path, code, DEBUG="False", ALLOWED_HOSTS="a.com, b.com", SECRET_KEY="secret")
     assert actual == "False ['a.com', 'b.com'] secret"
 
-    assert_file(temp_path / ".env", "DEBUG=True", "SECRET_KEY='")
+    assert_file(temp_path / ".env", "# Not loaded automatically", "DEBUG=True", "SECRET_KEY='")
     assert_file(temp_path / ".gitignore", ".env")
     assert "--env-file .env" in " ".join(result.output.split())
 
