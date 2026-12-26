@@ -229,7 +229,10 @@ def create_project(
                 with console.status("Setting up your project with starter kit...", spinner="dots"):
                     logger.debug("Project doesn't exist; make with starter kit")
                     TemplateProjectCreator(name=project_name, folder=folder_path).create(
-                        project_template=template, python_version=python_version, django_version=django_version
+                        project_template=template,
+                        python_version=python_version,
+                        django_version=django_version,
+                        version_flags=get_version_flags(ctx),
                     )
             else:
                 with console.status("Setting up your project...", spinner="dots"):
@@ -266,6 +269,18 @@ def create_project(
     summarizer.write_summary_markdown()
     summarizer.write_summary_html()
     summarizer.write_to_console(console=console)
+
+
+def get_version_flags(ctx: typer.Context) -> tuple[str, ...]:
+    """Get the version flags that were passed in, instead of using the default."""
+
+    flags = {"python_version": "--python", "django_version": "--django"}
+
+    return tuple(
+        flag
+        for name, flag in flags.items()
+        if (source := ctx.get_parameter_source(name)) is not None and source.name == "COMMANDLINE"
+    )
 
 
 def configure_logging(ctx: typer.Context) -> None:
