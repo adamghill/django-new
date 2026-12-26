@@ -46,7 +46,12 @@ class ProjectCreator:
         template_files = (
             TemplateFile(
                 self.folder / "pyproject.toml",
-                {"name": project_name, "python_version": python_version, "django_version": django_version},
+                {
+                    "name": project_name,
+                    "python_version": python_version,
+                    "django_version": django_version,
+                    "settings_module": f"{self.name}.settings",
+                },
             ),
             TemplateFile(self.folder / "README.md", {"name": project_name}),
             TemplateFile(self.folder / ".gitignore"),
@@ -114,6 +119,7 @@ class TemplateProjectCreator(ProjectCreator):
         project_name = self.name
         created_files = []
         template_files = (
+            # `settings_module` is left out because the starter decides where its settings are
             TemplateFile(
                 self.folder / "pyproject.toml",
                 {"name": project_name, "python_version": python_version, "django_version": django_version},

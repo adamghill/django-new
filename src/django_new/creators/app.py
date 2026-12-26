@@ -86,6 +86,22 @@ class AppCreator:
         views_path.unlink(missing_ok=True)
         create_file(template_file=TemplateFile(views_path, {"app_name": self.app_name}), resource_path=resource_path)
 
+    def create_index_test(self, resource_path: str, url: str) -> None:
+        """Create a test for the index view, so that a new project has a passing test to start from.
+
+        Existing projects are skipped because they might not use `pytest`.
+        """
+
+        if not self.is_new_project and not self.is_minimal:
+            return
+
+        create_file(
+            template_file=TemplateFile(
+                self.project_folder / "tests" / self.app_name / "test_views.py", {"app_name": self.app_name, "url": url}
+            ),
+            resource_path=resource_path,
+        )
+
     def add_urls_to_project(self, *, prefix: str | None = None) -> None:
         """Create the app's `urls.py` and include it in the project's `urls.py`.
 
@@ -192,6 +208,9 @@ class ApiAppCreator(AppCreator):
 
         self.create_index_view(resource_path="templates/api_template")
         self.add_urls_to_project()
+        self.create_index_test(
+            resource_path="templates/api_template", url="/" if self.is_minimal else f"/{self.app_name}/"
+        )
 
         if self.is_new_project:
             self.redirect_root_to_index()
@@ -241,6 +260,7 @@ class WebAppCreator(AppCreator):
 
         # The website in a new project is served from the root
         self.add_urls_to_project(prefix="" if self.is_new_project else None)
+        self.create_index_test(resource_path="templates/app_template", url="/")
 
         # Create folder for templates
         (self.folder / self.app_name / "templates" / self.app_name).mkdir(parents=True, exist_ok=True)

@@ -30,6 +30,7 @@ def assert_base_project(path: Path, name: str, django_version: str = ">=5"):
 
     assert_file(path / "manage.py")
     assert_file(path / "pyproject.toml", f'name = "{name}"', f"Django{django_version}")
+    assert_file(path / "pyproject.toml", '"pytest>=9.0"', '"pytest-django>=4.11"')
     assert_file(path / "README.md", f"# {name}")
     assert_file(path / ".gitignore")
     assert_file(path / ".env")

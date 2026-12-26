@@ -70,6 +70,14 @@ uv run --env-file .env python manage.py runserver
 
 `.env` is ignored by `git`. Set real values for all three variables in production.
 
+### Tests
+
+New projects include `pytest` and `pytest-django` as development dependencies. New `--api` and `--web` projects also have a test to start from in `tests/`.
+
+```bash
+uv run pytest
+```
+
 ### Interactive mode
 
 When no arguments are provided, `django-new` will prompt you for the application name and folder location.
