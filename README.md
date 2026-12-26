@@ -318,6 +318,16 @@ The path passed into the `starter` option can be a directory, local archive file
 uvx django-new --starter=https://github.com/githubuser/django-app-template/archive/main.zip new_project
 ```
 
+A starter on GitHub has a shorter form, which can also point to a folder in the repository. Add `@` and a tag, branch, or commit to use a specific version.
+
+```bash
+uvx django-new --starter=githubuser/django-app-template new_project
+uvx django-new --starter=githubuser/starters/api new_project
+uvx django-new --starter=githubuser/starters/api@1.0.0 new_project
+```
+
+>If a local path with the same name exists, it is used instead. The repository must be public.
+
 >Starters from untrusted sources should be carefully inspected before use to prevent potential security issues.
 
 #### Variable replacement

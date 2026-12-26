@@ -58,10 +58,12 @@ uv run python manage.py check
 
 ## Sharing It
 
-Push the starter to a repository. GitHub creates an archive for each branch and tag:
+Push the starter to a public GitHub repository:
 
 ```bash
-uvx django-new --starter=https://github.com/{user}/{repo}/archive/main.zip [name] [folder]
+uvx django-new --starter={user}/{repo} [name] [folder]
 ```
 
-Each archive should only have one starter, because everything in it is copied into the new project.
+Everything in the repository is copied into the new project. To keep other files out, or to have several starters in one repository, put each starter in its own folder and use `--starter={user}/{repo}/{folder}`.
+
+On other sites, use the URL of an archive. It should only have one starter.

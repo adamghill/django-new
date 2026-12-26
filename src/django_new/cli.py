@@ -104,7 +104,7 @@ def create_project(
         "--starter",
         "--template",
         "--project-template",
-        help="Template to use to create an application. Can be a URL or a local path.",
+        help="Template to use to create an application. Can be a local path, a URL, or `owner/repo/folder` on GitHub.",
     ),
     version: Annotated[  # noqa: ARG001
         bool | None,
