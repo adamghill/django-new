@@ -214,3 +214,20 @@ def test_starter_does_not_guess_settings_module(temp_path):
     pyproject = temp_path / "mysite/pyproject.toml"
     assert_file(pyproject, '"pytest-django>=4.11"')
     assert "[tool.pytest]" not in pyproject.read_text()
+
+
+def test_starter_variables_are_replaced(temp_path):
+    starter = temp_path / "starter"
+    (starter / "templates").mkdir(parents=True)
+    (starter / "manage.py").write_text("# {{ project_name }}\n")
+    (starter / "pyproject.toml").write_text('[project]\nname = "{{ project_name }}"\n')
+    (starter / "README.md").write_text("# {{ project_name }}\n")
+    (starter / "templates/index.html").write_text("{{ project_name }}\n")
+    create(temp_path / "mysite", "mysite", "--starter", str(starter))
+
+    project = temp_path / "mysite"
+    assert (project / "manage.py").read_text() == "# mysite\n"
+    assert (project / "pyproject.toml").read_text() == '[project]\nname = "mysite"\n'
+    assert (project / "README.md").read_text() == "# mysite\n"
+    # HTML templates are rendered by the new project, not when it is created
+    assert (project / "templates/index.html").read_text() == "{{ project_name }}\n"

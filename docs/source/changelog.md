@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Replace variables, e.g. `{{ project_name }}`, in a starter's `pyproject.toml` and `README.md`.
+
 ## 0.7.0
 
 - Remove the beta `--install` flag. `django-new` is now focused on creating projects and apps.

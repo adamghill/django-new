@@ -70,12 +70,12 @@ my-template/
 
 ### Template Variables
 
-Use Django template syntax for dynamic content:
+Use Django template syntax for dynamic content. Variables are replaced in `.py` files, `pyproject.toml`, and `README.md`. All other files, like HTML templates, are copied without changes.
 
 **settings.py:**
 ```python
 SECRET_KEY = '{{ secret_key }}'
-DEBUG = {{ debug }}
+DEBUG = True
 
 DATABASES = {
     'default': {
@@ -99,11 +99,16 @@ python manage.py migrate
 
 ### Available Variables
 
-- `{{ project_name }}` - Project name
+These come from Django's [`startproject`](https://docs.djangoproject.com/en/stable/ref/django-admin/#startproject) command:
+
+- `{{ project_name }}` - Project name, e.g. `my_site`
+- `{{ camel_case_project_name }}` - Project name in camel case, e.g. `MySite`
+- `{{ project_directory }}` - Full path of the new project
 - `{{ secret_key }}` - Generated secret key
-- `{{ debug }}` - Debug mode (True/False)
-- `{{ author }}` - Author name
-- `{{ email }}` - Author email
+- `{{ django_version }}` - Version of Django that `django-new` runs on, _not_ the value of `--django`
+- `{{ docs_version }}` - Version of the Django documentation, e.g. `5.2`
+
+Any other variable is replaced with nothing, without an error.
 
 ## Example Starter Kits
 
