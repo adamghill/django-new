@@ -1,0 +1,57 @@
+# Changelog
+
+## Unreleased
+
+- Remove the beta `--install` flag. `django-new` is now focused on creating projects and apps.
+- Format `settings.py` with `ruff` or `black`, if available, after adding an app to `INSTALLED_APPS`.
+- Keep multi-line lists tidy when neither `ruff` nor `black` is available.
+- Read `DEBUG`, `SECRET_KEY`, and `ALLOWED_HOSTS` from environment variables in new projects.
+- Add default patterns to the generated `.gitignore`, including `.env`.
+- Include the URLs of new `--api` and `--web` apps in the project's `urls.py`.
+- Add an index view to `--web` and `--api` apps.
+- Redirect `/` to `/api/` in new `--api` projects.
+- Add the `static` folder created by `--web` to `STATICFILES_DIRS`.
+- Show what to change by hand, instead of crashing, when `INSTALLED_APPS` can't be updated.
+- Support `--api`, `--data`, `--web`, and `--worker` with `--minimal`.
+
+## 0.6.1
+
+- Fix fallback to `app_name` in summarizer.
+
+## 0.6.0
+
+- Lots of UI tweaks to the CLI.
+- Add `--data` application type.
+- Generate markdown files for each action that `django-new` performs.
+- Generate `summary.html` for a user-friendly summary of all actions.
+- BETA: Added `--install` flag to install packages (only `whitenoise` is supported currently).
+
+## 0.5.0
+
+- Fix checking for running under `uvx`.
+- Add `--verbose` flag to show more output.
+- Add `--python` flag to specify Python version.
+- Add `--django` flag to specify Django version.
+- Create folder under `tests` when adding a new app.
+
+## 0.4.0
+
+- Interactive mode for name and folder.
+- Show tree structure after application creation.
+- Cleaned up prompts and output formatting.
+
+## 0.3.0
+
+- Add `--starter` flag to use custom project templates.
+- Improved handling of existing folders by prompting the user.
+- Add `--version`.
+
+## 0.2.0
+
+- Initial release with basic project and app generation capabilities.
+- Support for creating APIs, websites, and workers.
+- Support creating minimal applications similar to DEP-15.
+
+## 0.1.0
+
+- Initial release to start a discussion around figuring out the goals and requirements.

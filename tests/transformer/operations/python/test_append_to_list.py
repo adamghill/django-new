@@ -171,3 +171,49 @@ SOME_VAR = ["django", "pytest"]
     actual = operation.apply(content)
 
     assert actual.strip() == expected.strip()
+
+
+def test_append_to_multiline_list_preserves_line_breaks():
+    """Appending to a multi-line list keeps each item on its own line after formatting."""
+    content = """
+INSTALLED_APPS = [
+    "django.contrib.staticfiles",
+]
+"""
+
+    expected = """
+INSTALLED_APPS = [
+    "django.contrib.staticfiles",
+    "gistmail.apps.GistmailConfig",
+]
+"""
+
+    operation = AppendToList(name="INSTALLED_APPS", value='"gistmail.apps.GistmailConfig"')
+    actual = operation.format(operation.apply(content))
+
+    assert actual.strip() == expected.strip()
+
+
+@pytest.mark.parametrize(
+    ("content", "position", "expected"),
+    [
+        ("A = [\n    'a',\n    'b',\n]\n", None, "A = [\n    'a',\n    'b',\n    'x',\n]\n"),
+        ("A = [\n    'a',\n    'b'\n]\n", None, "A = [\n    'a',\n    'b',\n    'x'\n]\n"),
+        ("A = [\n    'a',\n    'b',\n]\n", 0, "A = [\n    'x',\n    'a',\n    'b',\n]\n"),
+        ("A = [\n    'a',\n    'b',\n]\n", 1, "A = [\n    'a',\n    'x',\n    'b',\n]\n"),
+        ("A = [\n    'a',  # one\n]\n", None, "A = [\n    'a',  # one\n    'x',\n]\n"),
+        ("A = [\n    'a',\n    # two\n]\n", None, "A = [\n    'a',\n    # two\n    'x',\n]\n"),
+        (
+            "class S:\n    A = [\n        'a',\n    ]\n",
+            None,
+            "class S:\n    A = [\n        'a',\n        'x',\n    ]\n",
+        ),
+        ("A = ['a']\n", None, "A = ['a', 'x']\n"),
+        ("A = ['a',]\n", None, "A = ['a', 'x',]\n"),
+    ],
+)
+def test_layout_without_a_formatter(content, position, expected):
+    """The inserted element matches the existing layout even when ruff and black aren't available."""
+    name = "S.A" if content.startswith("class") else "A"
+
+    assert AppendToList(name=name, value="'x'", position=position).apply(content) == expected

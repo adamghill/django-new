@@ -11,8 +11,6 @@ from rich.markup import escape
 from rich.text import Text
 from rich.tree import Tree
 
-from django_new.transformer import resolve_transformation
-
 
 class Summarizer:
     def __init__(self, ctx: typer.Context):
@@ -49,25 +47,16 @@ class Summarizer:
         next_steps = []
         next_steps_md = ""
 
+        env_file = "--env-file .env " if (self.folder_path / ".env").exists() else ""
+        runserver = f"uv run {env_file}python manage.py runserver"
+
         if self.project_already_existed:
-            next_steps.append(
-                "Run the following command to start the development server: `uv run python manage.py runserver`"
-            )
+            next_steps.append(f"Run the following command to start the development server: `{runserver}`")
         else:
             if str(self.folder_path) != ".":
                 next_steps.append(f"Go to your project directory: `cd {self.folder_path}`")
 
-            next_steps.append(
-                "Run the following command to start the development server: `uv run python manage.py runserver`"
-            )
-
-        if self.ctx.params["install"]:
-            for transformation_name in self.ctx.params["install"]:
-                transformation_cls = resolve_transformation(transformation_name)
-                transformation = transformation_cls(root_path=self.folder_path)
-
-                transformation_next_steps = transformation.get_next_steps()
-                next_steps.extend(transformation_next_steps)
+            next_steps.append(f"Run the following command to start the development server: `{runserver}`")
 
         for idx, step in enumerate(next_steps):
             next_steps_md += f"{idx + 1}. {step}\n"
@@ -125,20 +114,11 @@ The following files and directories were created:
 
 ### Files in the root directory
 
+- `.env`: Environment variables used by `settings.py`. Load them with `uv run --env-file .env`.
 - `manage.py`: The way Django runs command-line commands. You can run it with `python manage.py`.
 - `README.md`: A README file for the application.
 - `pyproject.toml`: Application-level dependencies.
 """
-
-        if self.ctx.params["install"]:
-            content += "\n## Installed Packages\n"
-
-            for transformation_name in self.ctx.params["install"]:
-                transformation_cls = resolve_transformation(transformation_name)
-                transformation = transformation_cls(root_path=self.folder_path)
-
-                summary = transformation.get_summary()
-                content += summary
 
         next_steps = self.get_next_steps()
 

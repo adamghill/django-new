@@ -1,8 +1,10 @@
 from pathlib import Path
-from typing import Any
 
 import libcst as cst
+from libcst.codemod import CodemodContext
+from libcst.codemod.visitors import AddImportsVisitor
 
+from django_new.formatters.python import format_string
 from django_new.transformer.operations import Operation
 
 
@@ -11,6 +13,9 @@ class PythonOperation(Operation):
 
     def can_handle(self, path: Path) -> bool:
         return path.suffix.lower() == ".py"
+
+    def format(self, content: str) -> str:
+        return format_string(content)
 
 
 class AppendToList(PythonOperation):
@@ -91,32 +96,76 @@ class AppendToList(PythonOperation):
 
             # Parse the value as a CST element
             value_node = cst.parse_expression(self.value)
-            new_element = cst.Element(value=value_node)
 
             # Get existing elements
             elements = list(node.value.elements)
 
-            # Insert at position
+            new_element = cst.Element(value=value_node)
+
+            # Find the position to insert at
             if self.after:
-                insert_pos = 0
+                index = 0
                 for i, element in enumerate(elements):
                     # Get the code for the element value to compare
                     element_code = cst.Module([]).code_for_node(element.value).strip()
                     if element_code == self.after:
-                        insert_pos = i + 1
+                        index = i + 1
                         break
-                elements.insert(insert_pos, new_element)
             elif self.position is None:
-                elements.append(new_element)
+                index = len(elements)
             elif self.position < 0:
                 # Negative indexing
-                insert_pos = len(elements) + self.position + 1
-                elements.insert(max(0, insert_pos), new_element)
+                index = max(0, len(elements) + self.position + 1)
             else:
-                elements.insert(min(self.position, len(elements)), new_element)
+                index = min(self.position, len(elements))
 
-            # Return updated node
-            return node.with_changes(value=node.value.with_changes(elements=elements))
+            return node.with_changes(value=self._insert_element(node.value, index, new_element))
+
+        def _insert_element(self, list_node: cst.List, index: int, new_element: cst.Element) -> cst.List:
+            """Insert an element, matching how the existing elements are laid out"""
+
+            elements = list(list_node.elements)
+
+            if not elements:
+                return list_node.with_changes(elements=[new_element])
+
+            separator = self._get_separator(list_node)
+
+            if index < len(elements):
+                elements.insert(index, new_element.with_changes(comma=cst.Comma(whitespace_after=separator)))
+
+                return list_node.with_changes(elements=elements)
+
+            # The new element is last, so it takes over the current last element's trailing comma (or lack of one)
+            last_element = elements[-1]
+            new_element = new_element.with_changes(comma=last_element.comma)
+            rbracket = list_node.rbracket
+            before_rbracket = rbracket.whitespace_before
+
+            if isinstance(separator, cst.ParenthesizedWhitespace) and isinstance(
+                before_rbracket, cst.ParenthesizedWhitespace
+            ):
+                # Comments after the last element are stored on the bracket; keep them next to that element
+                separator = before_rbracket.with_changes(indent=separator.indent, last_line=separator.last_line)
+                rbracket = rbracket.with_changes(
+                    whitespace_before=before_rbracket.with_changes(first_line=cst.TrailingWhitespace(), empty_lines=[])
+                )
+
+            elements[-1] = last_element.with_changes(comma=cst.Comma(whitespace_after=separator))
+
+            return list_node.with_changes(elements=[*elements, new_element], rbracket=rbracket)
+
+        def _get_separator(self, list_node: cst.List) -> cst.BaseParenthesizableWhitespace:
+            """Get the whitespace between elements: a newline and indent for multi-line lists, otherwise a space"""
+
+            candidates = [list_node.lbracket.whitespace_after]
+            candidates.extend(e.comma.whitespace_after for e in list_node.elements if isinstance(e.comma, cst.Comma))
+
+            for whitespace in candidates:
+                if isinstance(whitespace, cst.ParenthesizedWhitespace):
+                    return cst.ParenthesizedWhitespace(indent=whitespace.indent, last_line=whitespace.last_line)
+
+            return cst.SimpleWhitespace(" ")
 
     def __init__(self, name: str, value: str, position: int | None = None, after: str | None = None):
         self.name = name
@@ -144,192 +193,28 @@ class AppendToList(PythonOperation):
         return modified_tree.code
 
 
-class RemoveFromList(PythonOperation):
-    """Remove a value from a Python list"""
+class AddImport(PythonOperation):
+    """Add an import, e.g. `import os` or `from django.urls import include`, if it is missing"""
 
-    class RemoveFromListTransformer(cst.CSTTransformer):
-        """CST transformer to remove items from a list"""
-
-        def __init__(self, name: str, value: str):
-            self.name = name.split(".")
-            self.value = value
-            self.found = False
-            self.removed = False
-            self.current_name = []
-
-        def visit_ClassDef(self, node: cst.ClassDef) -> bool | None:  # noqa: N802
-            self.current_name.append(node.name.value)
-
-            return True
-
-        def leave_ClassDef(self, _: cst.ClassDef, updated_node: cst.CSTNode) -> cst.CSTNode:  # noqa: N802
-            if self.current_name:
-                self.current_name.pop()
-
-            return updated_node
-
-        def leave_Assign(self, _: cst.Assign, updated_node: cst.Assign) -> cst.CSTNode:  # noqa: N802
-            # Skip if we're not at the right path depth
-            if len(self.current_name) != len(self.name) - 1:
-                return updated_node
-
-            target = updated_node.targets[0].target
-
-            # Handle direct name access
-            if isinstance(target, cst.Name):
-                target_name = target.value
-
-                if self.current_name and self.current_name[0] == self.name[0]:
-                    if target_name == self.name[-1] and isinstance(updated_node.value, cst.List):
-                        self.found = True
-
-                        return self._remove_from_list_node(updated_node)
-                elif len(self.name) == 1 and target_name == self.name[0] and isinstance(updated_node.value, cst.List):
-                    self.found = True
-
-                    return self._remove_from_list_node(updated_node)
-
-            # Handle nested attributes
-            elif isinstance(target, cst.Attribute):
-                attr_parts = []
-                node = target
-
-                while isinstance(node, cst.Attribute):
-                    attr_parts.append(node.attr.value)
-                    node = node.value
-
-                if isinstance(node, cst.Name):
-                    attr_parts.append(node.value)
-                    attr_parts.reverse()
-
-                    if ".".join(attr_parts) == ".".join(self.name) and isinstance(updated_node.value, cst.List):
-                        self.found = True
-
-                        return self._remove_from_list_node(updated_node)
-
-            return updated_node
-
-        def _remove_from_list_node(self, node):
-            """Remove the value from the list node"""
-
-            # Parse the value to compare
-            target_value = cst.parse_expression(self.value)
-
-            # Filter out matching elements
-            new_elements = []
-
-            for element in node.value.elements:
-                if not element.value.deep_equals(target_value):
-                    new_elements.append(element)
-                else:
-                    self.removed = True
-
-            return node.with_changes(value=node.value.with_changes(elements=new_elements))
-
-    def __init__(self, name: str, value: str):
-        self.name = name
-        self.value = value
-
-    def description(self) -> str:
-        return f"Remove {self.value} from {self.name}"
-
-    def apply(self, content: str) -> str:
-        """Remove a value from a list in Python code"""
-
-        tree = cst.parse_module(content)
-        transformer = self.RemoveFromListTransformer(self.name, self.value)
-        modified_tree = tree.visit(transformer)
-
-        if not transformer.found:
-            raise ValueError(f"List '{self.name}' not found in file")
-        if not transformer.removed:
-            raise ValueError(f"Value {self.value} not found in '{self.name}'")
-
-        return modified_tree.code
-
-
-class GetVariable(PythonOperation):
-    """Get the value of a Python variable"""
-
-    class GetVariableVisitor(cst.CSTVisitor):
-        """CST visitor to extract variable values"""
-
-        def __init__(self, name: str):
-            self.name = name.split(".")
-            self.value = None
-            self.current_name = []
-
-        def visit_ClassDef(self, node: cst.ClassDef) -> bool | None:  # noqa: N802
-            self.current_name.append(node.name.value)
-            return True
-
-        def leave_ClassDef(self, node: cst.ClassDef) -> None:  # noqa: N802, ARG002
-            if self.current_name:
-                self.current_name.pop()
-
-        def visit_Assign(self, node: cst.Assign) -> bool | None:  # noqa: N802
-            # Skip if we're not at the right path depth
-            if len(self.current_name) != len(self.name) - 1:
-                return True
-
-            target = node.targets[0].target
-
-            # Handle direct name access (e.g., STATIC_ROOT)
-            if isinstance(target, cst.Name):
-                target_name = target.value
-
-                # If we're in a class context, check if the class name matches
-                if self.current_name and self.current_name[0] == self.name[0]:
-                    if target_name == self.name[-1]:
-                        self.value = cst.Module([]).code_for_node(node.value)
-                        return False  # Stop visiting once found
-
-                # If not in a class context, just match the name
-                elif len(self.name) == 1 and target_name == self.name[0]:
-                    self.value = cst.Module([]).code_for_node(node.value)
-                    return False  # Stop visiting once found
-
-            # Handle nested attributes (e.g., Settings.STATIC_ROOT)
-            elif isinstance(target, cst.Attribute):
-                attr_parts = []
-                attr_node = target
-
-                while isinstance(attr_node, cst.Attribute):
-                    attr_parts.append(attr_node.attr.value)
-                    attr_node = attr_node.value
-
-                if isinstance(attr_node, cst.Name):
-                    attr_parts.append(attr_node.value)
-                    attr_parts.reverse()
-
-                    # Check if the full path matches our target
-                    if ".".join(attr_parts) == ".".join(self.name):
-                        self.value = cst.Module([]).code_for_node(node.value)
-                        return False  # Stop visiting once found
-
-            return True
-
-    def __init__(self, name: str):
+    def __init__(self, module: str, name: str | None = None):
+        self.module = module
         self.name = name
 
     def description(self) -> str:
-        return f"Get value of {self.name}"
+        if self.name:
+            return f"Import {self.name} from {self.module}"
+
+        return f"Import {self.module}"
 
     def apply(self, content: str) -> str:
-        """Get the value of a variable from Python code"""
+        context = CodemodContext()
+        AddImportsVisitor.add_needed_import(context, self.module, self.name)
 
-        tree = cst.parse_module(content)
-        visitor = self.GetVariableVisitor(self.name)
-        tree.visit(visitor)
-
-        if visitor.value is None:
-            raise ValueError(f"Variable '{self.name}' not found in file")
-
-        return visitor.value
+        return AddImportsVisitor(context).transform_module(cst.parse_module(content)).code
 
 
 class AssignVariable(PythonOperation):
-    """Assign a value to a variable, creating it if it doesn't exist"""
+    """Replace the value of an existing top-level variable"""
 
     class AssignVariableTransformer(cst.CSTTransformer):
         def __init__(self, name: str, value: str):
@@ -337,122 +222,68 @@ class AssignVariable(PythonOperation):
             self.value = value
             self.found = False
 
-        def leave_Assign(self, original_node: cst.Assign, updated_node: cst.Assign) -> cst.CSTNode:  # noqa: N802, ARG002
-            # Check if this assignment matches our target
+        def visit_ClassDef(self, _: cst.ClassDef) -> bool:  # noqa: N802
+            return False
+
+        def visit_FunctionDef(self, _: cst.FunctionDef) -> bool:  # noqa: N802
+            return False
+
+        def leave_Assign(self, _: cst.Assign, updated_node: cst.Assign) -> cst.CSTNode:  # noqa: N802
             for target in updated_node.targets:
                 if isinstance(target.target, cst.Name) and target.target.value == self.name:
                     self.found = True
-                    # Replace value
-                    value_node = cst.parse_expression(self.value)
-                    return updated_node.with_changes(value=value_node)
+
+                    return updated_node.with_changes(value=cst.parse_expression(self.value))
+
             return updated_node
 
-    def __init__(self, name: str, value: str | Any):
+    def __init__(self, name: str, value: str):
         self.name = name
-        if not isinstance(value, str):
-            value = repr(value)
         self.value = value
 
     def description(self) -> str:
         return f"Assign {self.value} to {self.name}"
 
     def apply(self, content: str) -> str:
-        tree = cst.parse_module(content)
         transformer = self.AssignVariableTransformer(self.name, self.value)
-        modified_tree = tree.visit(transformer)
-
-        if not transformer.found:
-            # Append to end of module
-            assign_stmt = cst.parse_statement(f"{self.name} = {self.value}")
-            # Add to body
-            new_body = list(modified_tree.body)
-            new_body.append(assign_stmt)
-            modified_tree = modified_tree.with_changes(body=new_body)
-
-        return modified_tree.code
-
-
-class RemoveVariable(PythonOperation):
-    """Remove a variable assignment from Python code"""
-
-    class RemoveVariableTransformer(cst.CSTTransformer):
-        """CST transformer to remove variable assignments"""
-
-        def __init__(self, name: str):
-            self.name = name.split(".")
-            self.found = False
-            self.current_name = []
-
-        def visit_ClassDef(self, node: cst.ClassDef) -> bool | None:  # noqa: N802
-            self.current_name.append(node.name.value)
-            return True
-
-        def leave_ClassDef(self, _: cst.ClassDef, updated_node: cst.CSTNode) -> cst.CSTNode:  # noqa: N802
-            if self.current_name:
-                self.current_name.pop()
-            return updated_node
-
-        def leave_SimpleStatementLine(  # noqa: N802
-            self, _: cst.SimpleStatementLine, updated_node: cst.SimpleStatementLine
-        ) -> cst.CSTNode | cst.RemovalSentinel:
-            # Check if this is an assignment statement we want to remove
-            if len(updated_node.body) == 1 and isinstance(updated_node.body[0], cst.Assign):
-                assign = updated_node.body[0]
-
-                # Skip if we're not at the right path depth
-                if len(self.current_name) != len(self.name) - 1:
-                    return updated_node
-
-                target = assign.targets[0].target
-
-                # Handle direct name access
-                if isinstance(target, cst.Name):
-                    target_name = target.value
-
-                    # If we're in a class context, check if the class name matches
-                    if self.current_name and self.current_name[0] == self.name[0]:
-                        if target_name == self.name[-1]:
-                            self.found = True
-                            return cst.RemovalSentinel.REMOVE
-
-                    # If not in a class context, just match the name
-                    elif len(self.name) == 1 and target_name == self.name[0]:
-                        self.found = True
-                        return cst.RemovalSentinel.REMOVE
-
-                # Handle nested attributes
-                elif isinstance(target, cst.Attribute):
-                    attr_parts = []
-                    node = target
-
-                    while isinstance(node, cst.Attribute):
-                        attr_parts.append(node.attr.value)
-                        node = node.value
-
-                    if isinstance(node, cst.Name):
-                        attr_parts.append(node.value)
-                        attr_parts.reverse()
-
-                        if ".".join(attr_parts) == ".".join(self.name):
-                            self.found = True
-                            return cst.RemovalSentinel.REMOVE
-
-            return updated_node
-
-    def __init__(self, name: str):
-        self.name = name
-
-    def description(self) -> str:
-        return f"Remove variable {self.name}"
-
-    def apply(self, content: str) -> str:
-        """Remove a variable assignment from Python code"""
-
-        tree = cst.parse_module(content)
-        transformer = self.RemoveVariableTransformer(self.name)
-        modified_tree = tree.visit(transformer)
+        modified_tree = cst.parse_module(content).visit(transformer)
 
         if not transformer.found:
             raise ValueError(f"Variable '{self.name}' not found in file")
 
         return modified_tree.code
+
+
+class AddVariable(PythonOperation):
+    """Add a top-level variable on the line after another top-level variable"""
+
+    def __init__(self, name: str, value: str, after: str):
+        self.name = name
+        self.value = value
+        self.after = after
+
+    def description(self) -> str:
+        return f"Add {self.name} after {self.after}"
+
+    def apply(self, content: str) -> str:
+        module = cst.parse_module(content)
+        body = list(module.body)
+
+        for index, statement in enumerate(body):
+            if self._assigns_after(statement):
+                body.insert(index + 1, cst.parse_statement(f"{self.name} = {self.value}\n"))
+
+                return module.with_changes(body=body).code
+
+        raise ValueError(f"Variable '{self.after}' not found in file")
+
+    def _assigns_after(self, statement: cst.CSTNode) -> bool:
+        if not isinstance(statement, cst.SimpleStatementLine):
+            return False
+
+        return any(
+            isinstance(target.target, cst.Name) and target.target.value == self.after
+            for node in statement.body
+            if isinstance(node, cst.Assign)
+            for target in node.targets
+        )
