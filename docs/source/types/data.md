@@ -1,25 +1,40 @@
 # Data-only
 
-Create Django projects optimized for data processing.
-
-## Quick Start
+Create a Django application that has models, but no views or URLs. For example, to process data or to share models between applications.
 
 ```bash
-uvx django-new --data
+uvx django-new --data [name] [folder]
 ```
 
-## Project Structure
+## Application Structure
 
-```
-mydata/
-├── manage.py
-├── mydata/
+```text
+.
+├── config
 │   ├── __init__.py
+│   ├── asgi.py
 │   ├── settings.py
 │   ├── urls.py
 │   └── wsgi.py
-├── tests/
+├── data
+│   ├── migrations
+│   │   └── __init__.py
+│   ├── __init__.py
+│   ├── admin.py
+│   ├── apps.py
+│   └── models.py
+├── tests
+│   ├── data
+│   │   └── __init__.py
+│   └── __init__.py
+├── .env
+├── .gitignore
+├── manage.py
 ├── pyproject.toml
-├── README.md
-└── .gitignore
+└── README.md
 ```
+
+## What's Included
+
+- `data/models.py` for your models
+- `data/admin.py` to manage them in the Django admin, which is at `/admin/`

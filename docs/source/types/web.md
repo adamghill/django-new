@@ -22,7 +22,8 @@ uvx django-new --web [name] [folder]
 │   └── js
 ├── tests
 │   ├── web
-│   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   └── test_views.py
 │   └── __init__.py
 ├── web
 │   ├── migrations
@@ -85,97 +86,35 @@ Pre-installed Django apps:
 - `django.contrib.messages` - Messaging framework
 - `django.contrib.staticfiles` - Static file handling
 
-## Project Structure
+## Adding a Page
 
-```
-mywebsite/
-├── manage.py
-├── mywebsite/
-│   ├── __init__.py
-│   ├── settings.py
-│   ├── urls.py
-│   ├── wsgi.py
-│   └── asgi.py
-├── templates/
-│   └── base.html
-├── static/
-│   ├── css/
-│   ├── js/
-│   └── images/
-├── media/
-├── tests/
-├── pyproject.toml
-├── README.md
-└── .gitignore
-```
-
-## Common Patterns
-
-### Creating Views
+Add a view to `web/views.py`:
 
 ```python
-from django.shortcuts import render
-
-def home(request):
-    return render(request, 'home.html', {
-        'title': 'Welcome'
-    })
+def about(request):
+    return render(request, "web/about.html")
 ```
 
-### URL Configuration
+Add its URL to `web/urls.py`:
 
 ```python
-from django.urls import path
-from . import views
-
 urlpatterns = [
-    path('', views.home, name='home'),
-    path('about/', views.about, name='about'),
+    path("", views.index, name="index"),
+    path("about/", views.about, name="about"),
 ]
 ```
 
-### Template Inheritance
+Then create the template in `web/templates/web/about.html`.
 
-**base.html:**
-```html
-<!DOCTYPE html>
-<html>
-<head>
-    <title>{% block title %}My Site{% endblock %}</title>
-</head>
-<body>
-    {% block content %}{% endblock %}
-</body>
-</html>
-```
-
-**home.html:**
-```html
-{% extends "base.html" %}
-
-{% block title %}Home{% endblock %}
-
-{% block content %}
-    <h1>Welcome!</h1>
-{% endblock %}
-```
+In a new project, the website is served from `/`. When a website is added to an existing project, its URLs are under the name of the app, e.g. `/new_web/`.
 
 ## Static Files
 
-### Development
+Files in `static/` are served automatically by `runserver`. For example, `static/css/site.css` can be used in a template like this:
 
-Static files are served automatically in development:
-
-```python
-# settings.py
-STATIC_URL = '/static/'
-STATICFILES_DIRS = [BASE_DIR / 'static']
+```html
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/site.css' %}">
 ```
 
-### Production
-
-Collect static files for production:
-
-```bash
-uv run python manage.py collectstatic
-```
+Production needs more configuration, which `django-new` doesn't create. See [how to deploy static files](https://docs.djangoproject.com/en/stable/howto/static-files/deployment/).
