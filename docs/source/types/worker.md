@@ -1,61 +1,52 @@
 # Worker
 
-Create Django projects optimized for background task processing.
-
-## Quick Start
+Create a Django application for background tasks.
 
 ```bash
-uvx django-new --worker
+uvx django-new --worker [name] [folder]
+```
+
+## Application Structure
+
+```text
+.
+├── config
+│   ├── __init__.py
+│   ├── asgi.py
+│   ├── settings.py
+│   ├── urls.py
+│   └── wsgi.py
+├── tests
+│   ├── worker
+│   │   └── __init__.py
+│   └── __init__.py
+├── worker
+│   ├── migrations
+│   │   └── __init__.py
+│   ├── __init__.py
+│   ├── admin.py
+│   ├── apps.py
+│   ├── models.py
+│   └── tasks.py
+├── .env
+├── .gitignore
+├── manage.py
+├── pyproject.toml
+└── README.md
 ```
 
 ## What's Included
 
-### Task Configuration
+- An empty `worker/tasks.py` for your tasks
 
-## Project Structure
+There are no views or URLs.
 
-```
-myworker/
-├── manage.py
-├── myworker/
-│   ├── __init__.py
-│   ├── settings.py
-│   ├── celery.py
-│   ├── urls.py
-│   └── wsgi.py
-├── tasks/
-│   ├── __init__.py
-│   ├── tasks.py
-│   └── schedules.py
-├── tests/
-├── pyproject.toml
-├── README.md
-└── .gitignore
-```
+## Next Steps
 
-## Creating Tasks
+`django-new` does not choose a task queue, so tasks won't run in the background until one is installed. Popular options:
 
-### Basic Task
+- [Celery](https://docs.celeryq.dev/en/stable/django/first-steps-with-django.html)
+- [Django-Q2](https://django-q2.readthedocs.io/)
+- [Huey](https://huey.readthedocs.io/en/latest/contrib.html#django)
 
-```python
-# tasks.py
-
-```
-
-## Running Tasks
-
-### Call Tasks Asynchronously
-
-```python
-from tasks.tasks import send_email
-
-# Call task asynchronously
-result = send_email.delay('user@example.com', 'Hello', 'Message body')
-
-# Get task ID
-task_id = result.id
-
-# Check if task is ready
-if result.ready():
-    print(result.get())
-```
+Django 6.0 also includes a [tasks framework](https://docs.djangoproject.com/en/stable/topics/tasks/), which defines tasks but needs a separate backend to run them in production.

@@ -110,6 +110,9 @@ uvx django-new --api [name] [folder]
 │   ├── urls.py
 │   └── wsgi.py
 ├── tests
+│   ├── api
+│   │   ├── __init__.py
+│   │   └── test_views.py
 │   └── __init__.py
 ├── .env
 ├── .gitignore
@@ -126,22 +129,22 @@ uvx django-new --data [name] [folder]
 
 ```text
 .
-├── data
-│   ├── migrations
-│   │   └── __init__.py
-│   ├── __init__.py
-│   ├── admin.py
-│   ├── apps.py
-│   ├── models.py
-│   ├── urls.py
-│   └── views.py
 ├── config
 │   ├── __init__.py
 │   ├── asgi.py
 │   ├── settings.py
 │   ├── urls.py
 │   └── wsgi.py
+├── data
+│   ├── migrations
+│   │   └── __init__.py
+│   ├── __init__.py
+│   ├── admin.py
+│   ├── apps.py
+│   └── models.py
 ├── tests
+│   ├── data
+│   │   └── __init__.py
 │   └── __init__.py
 ├── .env
 ├── .gitignore
@@ -169,11 +172,16 @@ uvx django-new --web [name] [folder]
 │   ├── img
 │   └── js
 ├── tests
+│   ├── web
+│   │   ├── __init__.py
+│   │   └── test_views.py
 │   └── __init__.py
 ├── web
 │   ├── migrations
 │   │   └── __init__.py
 │   ├── templates
+│   │   └── web
+│   │       └── index.html
 │   ├── templatetags
 │   │   └── __init__.py
 │   ├── __init__.py
@@ -204,6 +212,8 @@ uvx django-new --worker [name] [folder]
 │   ├── urls.py
 │   └── wsgi.py
 ├── tests
+│   ├── worker
+│   │   └── __init__.py
 │   └── __init__.py
 ├── worker
 │   ├── migrations
@@ -241,9 +251,10 @@ uvx django-new [name] [folder]
 │   ├── admin.py
 │   ├── apps.py
 │   ├── models.py
-│   ├── urls.py
 │   └── views.py
 ├── tests
+│   ├── {name}
+│   │   └── __init__.py
 │   └── __init__.py
 ├── .env
 ├── .gitignore
@@ -311,17 +322,18 @@ uvx django-new --starter=https://github.com/githubuser/django-app-template/archi
 
 #### Variable replacement
 
-Starters can use variables that will be replaced in the included `.py` files using Django template syntax, like `{{ project_name }}`.
+Starters can use variables, like `{{ project_name }}`, with Django template syntax. They are replaced in `.py` files, `pyproject.toml`, and `README.md`. All other files are copied without changes. An unknown variable is left blank, and `django-new` shows a warning.
 
 The context used for variable replacement:
 
 ```python
 {
-    "project_name": "the project name provided to django-new, e.g. 'myproject'",
-    "project_directory": "/full/path/to/the/myproject",
+    "project_name": "the project name provided to django-new, e.g. 'my_site'",
+    "camel_case_project_name": "the project name in camel case, e.g. 'MySite'",
+    "project_directory": "/full/path/to/the/project",
     "secret_key": "a randomly generated secret key",
-    "docs_version": "version of the documentation",
-    "django_version": "version of Django"
+    "docs_version": "version of the Django documentation, e.g. '5.2'",
+    "django_version": "version of Django that django-new runs on, not the value of --django"
 }
 ```
 
@@ -372,6 +384,9 @@ uvx django-new --app [name] [folder]
 
 ```text
 .
+├── tests
+│   └── {name}
+│       └── __init__.py
 └── {name}
     ├── migrations
     │   └── __init__.py
@@ -379,7 +394,6 @@ uvx django-new --app [name] [folder]
     ├── admin.py
     ├── apps.py
     ├── models.py
-    ├── urls.py
     └── views.py
 ```
 
