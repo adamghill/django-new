@@ -27,7 +27,8 @@ uvx django-new --api [name] [folder]
 │   └── wsgi.py
 ├── tests
 │   ├── api
-│   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   └── test_views.py
 │   └── __init__.py
 ├── .env
 ├── .gitignore
@@ -39,6 +40,7 @@ uvx django-new --api [name] [folder]
 ## What's Included
 
 - An example view that returns JSON at `/api/`
+- A test for the example view, which runs with `uv run pytest`
 - A temporary redirect from `/` to `/api/`, which can be replaced in `config/urls.py`
 
 ```python

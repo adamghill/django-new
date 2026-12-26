@@ -10,7 +10,7 @@ recorded: 2026-12-22
 This has been a goal in the README since November 2025. This record makes it specific enough to evaluate new features.
 
 - **We decide:** where files go, how settings read the environment, how URLs are connected, where tests live.
-- **We don't decide:** API framework, authentication, task queue, frontend, or anything else that adds a third-party dependency to the generated project.
+- **We don't decide:** API framework, authentication, task queue, frontend, or anything else that adds a third-party dependency to the generated project, except for `pytest` (see Consequences).
 
 ## Evaluating a new feature
 
@@ -29,6 +29,7 @@ Everything that is generated should also work immediately. An empty file that is
 
 ## Consequences
 
-- Generated projects only depend on Django, so some users will need to add libraries before they can do real work. The docs should point them to good options, like the packages in Django's [community ecosystem](https://www.djangoproject.com/community/ecosystem/), without endorsing one.
+- Generated projects only depend on Django at runtime, so some users will need to add libraries before they can do real work. The docs should point them to good options, like the packages in Django's [community ecosystem](https://www.djangoproject.com/community/ecosystem/), without endorsing one.
 - Requests to support a specific library should be answered with a starter or a docs link instead of a new flag.
-- `uv` is the exception: it is the documented way to run `django-new` and generated projects, but generated code doesn't import or require it.
+- `pytest` and `pytest-django` are an exception: new projects have them as development dependencies, because where tests live and how they run is part of the structure. Application code never imports them, and `pytest` has been the common choice for long enough to pass the three-year question. This doesn't extend to other development tools, like linters, formatters, or type checkers.
+- `uv` is another exception: it is the documented way to run `django-new` and generated projects, but generated code doesn't import or require it.

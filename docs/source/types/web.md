@@ -48,6 +48,7 @@ uvx django-new --web [name] [folder]
 ## What's Included
 
 - Example HTML template
+- A test for the example page, which runs with `uv run pytest`
 - Directory for static asset files, e.g. images, css, JavaScript
 - Directory for [custom template tags](https://docs.djangoproject.com/en/stable/howto/custom-template-tags/) - small Python functions that can be used in templates
 

@@ -1,0 +1,5 @@
+def test_index(client):
+    response = client.get("{{url}}")
+
+    assert response.status_code == 200
+    assert response.json() == {"message": "Hello from {{app_name}}!"}

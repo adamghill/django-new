@@ -9,6 +9,10 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "pytest{{ pytest_version }}",
-    "pytest-django{{ pytest_django_version }}",
+    "pytest>=9.0",
+    "pytest-django>=4.11",
 ]
+{% if settings_module %}
+[tool.pytest]
+DJANGO_SETTINGS_MODULE = "{{ settings_module }}"
+{% endif %}

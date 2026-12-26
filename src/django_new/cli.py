@@ -99,16 +99,6 @@ def create_project(
         "--django",
         help="Django version requirement (e.g., '>=5', '>=4.2,<5.0').",
     ),
-    pytest_version: str = typer.Option(
-        ">=8.4",
-        "--pytest",
-        help="pytest version requirement (e.g., '>=8.4', '>=8.3,<9.0').",
-    ),
-    pytest_django_version: str = typer.Option(
-        ">=4.11",
-        "--pytest-django",
-        help="pytest-django version requirement (e.g., '>=4.11', '>=4.0,<5.0').",
-    ),
     template: str | None = typer.Option(
         None,
         "--starter",
@@ -233,29 +223,19 @@ def create_project(
                     MinimalProjectCreator(name=app_name, folder=folder_path).create(
                         python_version=python_version,
                         django_version=django_version,
-                        pytest_version=pytest_version,
-                        pytest_django_version=pytest_django_version,
                         app_creator_class=app_creator_class,
                     )
             elif template:
                 with console.status("Setting up your project with starter kit...", spinner="dots"):
                     logger.debug("Project doesn't exist; make with starter kit")
                     TemplateProjectCreator(name=project_name, folder=folder_path).create(
-                        project_template=template,
-                        python_version=python_version,
-                        django_version=django_version,
-                        pytest_version=pytest_version,
-                        pytest_django_version=pytest_django_version,
+                        project_template=template, python_version=python_version, django_version=django_version
                     )
             else:
                 with console.status("Setting up your project...", spinner="dots"):
                     logger.debug("Project doesn't exist; make classic")
                     ClassicProjectCreator(folder=folder_path).create(
-                        display_name=project_name,
-                        python_version=python_version,
-                        django_version=django_version,
-                        pytest_version=pytest_version,
-                        pytest_django_version=pytest_django_version,
+                        display_name=project_name, python_version=python_version, django_version=django_version
                     )
 
         # Create app
@@ -356,7 +336,7 @@ def get_folder_path(name: str, folder: str) -> tuple[Path, bool]:
             )
         else:
             response = Confirm.ask(
-                "[yellow]Hmm, the target directory is not empty. Should a new directory be created in it?[/yellow]",
+                f"[yellow]Hmm, the target directory is not empty. Should a new directory be created in it?[/yellow]",
                 default=True,
             )
 

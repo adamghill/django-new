@@ -181,3 +181,36 @@ def test_customized_static_settings_are_kept(temp_path):
 
     assert "STATICFILES_DIRS" not in settings.read_text()
     assert "STATICFILES_DIRS" in result.stderr
+
+
+@pytest.mark.parametrize("args", [("--web",), ("--api",), ("--minimal", "--web"), ("--minimal", "--api")])
+def test_generated_tests_pass(temp_path, args):
+    create(temp_path, "mini", *args)
+    environ = {k: v for k, v in os.environ.items() if k != "DJANGO_SETTINGS_MODULE" and not k.startswith("PYTEST_")}
+
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-m", "pytest"], cwd=temp_path, env=environ, capture_output=True, text=True, check=False
+    )
+
+    # Without a settings module, `pytest-django` skips the test instead of failing
+    assert result.returncode == 0, result.stdout
+    assert "1 passed" in result.stdout
+
+
+def test_no_test_for_app_in_existing_project(temp_path):
+    create(temp_path, "mysite", "--project")
+    create(temp_path, "shop", "--api")
+
+    assert_file(temp_path / "tests/shop/__init__.py")
+    assert_file_missing(temp_path / "tests/shop/test_views.py")
+
+
+def test_starter_does_not_guess_settings_module(temp_path):
+    starter = temp_path / "starter"
+    starter.mkdir()
+    (starter / "manage.py").write_text("")
+    create(temp_path / "mysite", "mysite", "--starter", str(starter))
+
+    pyproject = temp_path / "mysite/pyproject.toml"
+    assert_file(pyproject, '"pytest-django>=4.11"')
+    assert "[tool.pytest]" not in pyproject.read_text()

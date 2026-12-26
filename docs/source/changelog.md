@@ -13,6 +13,7 @@
 - Add the `static` folder created by `--web` to `STATICFILES_DIRS`.
 - Show what to change by hand, instead of crashing, when `INSTALLED_APPS` can't be updated.
 - Support `--api`, `--data`, `--web`, and `--worker` with `--minimal`.
+- Add `pytest` and `pytest-django` to the dev dependencies of new projects, and a test to new `--api` and `--web` projects.
 
 ## 0.6.1
 
