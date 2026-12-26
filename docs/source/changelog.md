@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 - Remove the beta `--install` flag. `django-new` is now focused on creating projects and apps.
 - Format `settings.py` with `ruff` or `black`, if available, after adding an app to `INSTALLED_APPS`.
