@@ -43,6 +43,20 @@ dev = [
     "pytest-mock>=3.15.1",
     "ruff>=0.14.9",
 ]
+docs = [
+    "sphinx>=8",
+    "furo>=2025.9.25",
+    "linkify-it-py",
+    "myst-parser",
+    "sphinx-autoapi",
+    "sphinx-autobuild",
+    "sphinx-copybutton",
+    "sphinx-inline-tabs",
+]
+
+[tool.uv.dependency-groups]
+# `myst-parser` only supports `markdown-it-py` 4 on newer versions of Python
+docs = { requires-python = ">=3.11" }
 
 [project.scripts]
 django-new = "django_new.cli:main"
