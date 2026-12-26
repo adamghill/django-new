@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Replace variables, e.g. `{{ project_name }}`, in a starter's `pyproject.toml` and `README.md`.
+- Show a warning when a starter uses an unknown variable, or when `--python` or `--django` is ignored because the starter has its own `pyproject.toml`.
 
 ## 0.7.0
 

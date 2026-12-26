@@ -108,7 +108,9 @@ These come from Django's [`startproject`](https://docs.djangoproject.com/en/stab
 - `{{ django_version }}` - Version of Django that `django-new` runs on, _not_ the value of `--django`
 - `{{ docs_version }}` - Version of the Django documentation, e.g. `5.2`
 
-Any other variable is replaced with nothing, without an error.
+Any other variable is left blank, and `django-new` shows a warning. Use the [`default`](https://docs.djangoproject.com/en/stable/ref/templates/builtins/#default) filter, e.g. `{{ author|default:"me" }}`, to set a value and avoid the warning.
+
+`--python` and `--django` are only used when the starter doesn't have a `pyproject.toml`.
 
 ## Example Starter Kits
 

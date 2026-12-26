@@ -231,3 +231,61 @@ def test_starter_variables_are_replaced(temp_path):
     assert (project / "README.md").read_text() == "# mysite\n"
     # HTML templates are rendered by the new project, not when it is created
     assert (project / "templates/index.html").read_text() == "{{ project_name }}\n"
+
+
+def create_from_starter(path, files, *args):
+    for name, content in files.items():
+        file = path / "starter" / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(content)
+
+    result = create(path / "mysite", "mysite", "--starter", str(path / "starter"), *args)
+
+    return " ".join(result.stderr.split())
+
+
+def test_starter_unknown_variables(temp_path):
+    files = {
+        "manage.py": "# {{ project_name }} {{ secret_key }} {{ django_version }}\n",
+        "project_name/settings.py-tpl": "DEBUG = {{ debug }}\n",
+        "README.md": "{{ author }} {{ author }} {{ user.email }}\n",
+        "templates/index.html": "{{ title }}\n",
+        ".github/ignored.py": "{{ ignored }}\n",
+    }
+
+    stderr = create_from_starter(temp_path, files)
+
+    assert stderr.count("Unknown variable") == 3
+    assert "Unknown variable `debug` in mysite/settings.py was left blank" in stderr
+    assert "Unknown variable `author` in README.md was left blank" in stderr
+    assert "Unknown variable `user.email` in README.md was left blank" in stderr
+    assert_file(temp_path / "mysite/mysite/settings.py", "DEBUG = \n")
+
+
+def test_starter_without_unknown_variables(temp_path):
+    readme = (
+        '{{ author|default:"me" }} {% for c in project_name %}{{ c }}{% endfor %} '
+        "{% if email %}{{ email }}{% endif %} {% verbatim %}{{ example }}{% endverbatim %}\n"
+    )
+
+    assert create_from_starter(temp_path, {"manage.py": "", "README.md": readme}) == ""
+    assert_file(temp_path / "mysite/README.md", "me mysite", "{{ example }}")
+
+
+def test_starter_ignored_version_flags(temp_path):
+    files = {"manage.py": "", "pyproject.toml": '[project]\nname = "x"\n'}
+
+    stderr = create_from_starter(temp_path, files, "--python", ">=3.10", "--django", ">=5.2")
+
+    assert "Ignored --python and --django because the starter has its own pyproject.toml" in stderr
+
+
+@pytest.mark.parametrize(
+    ("files", "args"),
+    [
+        ({"manage.py": "", "pyproject.toml": '[project]\nname = "x"\n'}, ()),
+        ({"manage.py": ""}, ("--django", ">=5.2")),
+    ],
+)
+def test_starter_no_version_warning(temp_path, files, args):
+    assert create_from_starter(temp_path, files, *args) == ""
