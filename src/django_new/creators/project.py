@@ -112,8 +112,8 @@ class TemplateProjectCreator(ProjectCreator):
             python_version: Python version requirement string (e.g., '>=3.10')
             django_version: Django version requirement string (e.g., '>=5')
         """
-        # `startproject` only replaces variables in `.py` files by default. List other files by name instead of rendering
-        # everything, because that would break the starter's HTML templates.
+        # `startproject` only replaces variables in `.py` files by default. List other files by name,
+        # because replacing variables everywhere would break the starter's HTML templates.
         call_command(
             "startproject",
             self.name,
