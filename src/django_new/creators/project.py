@@ -5,6 +5,7 @@ from shutil import rmtree
 from django.core.management.utils import get_random_secret_key
 
 from django_new.creators.app import CLASSIC_CONFIGURATION_PATH_NAME, AppCreator
+from django_new.github import local_starter
 from django_new.starter import StarterCommand
 from django_new.templater.django_template import TemplateFile, create_file
 from django_new.transformer import Transformation
@@ -115,7 +116,7 @@ class TemplateProjectCreator(ProjectCreator):
         """Create a new Django project from a template.
 
         Args:
-            project_template: The template to use for the project (URL or local path)
+            project_template: The template to use for the project (local path, URL, or `owner/repo/folder` on GitHub)
             python_version: Python version requirement string (e.g., '>=3.10')
             django_version: Django version requirement string (e.g., '>=5')
             version_flags: The version flags that the user passed in, e.g. `--python`
@@ -123,13 +124,16 @@ class TemplateProjectCreator(ProjectCreator):
         # `startproject` only replaces variables in `.py` files by default. List other files by name,
         # because replacing variables everywhere would break the starter's HTML templates.
         command = StarterCommand()
-        call_command(
-            command,
-            self.name,
-            self.folder,
-            f"--template={project_template}",
-            "--name=pyproject.toml,README.md",
-        )
+
+        with local_starter(project_template) as starter:
+            call_command(
+                command,
+                self.name,
+                self.folder,
+                f"--template={starter}",
+                "--name=pyproject.toml,README.md",
+            )
+
         stdout(" · Project created from template")
 
         for file_name, variable in command.unknown_variables:

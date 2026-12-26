@@ -18,9 +18,13 @@ A starter contains code that will run on your computer. Look through starters fr
 
 - A folder, e.g. `--starter=../my-starter`
 - An archive, e.g. `--starter=my-starter.zip`
+- A public GitHub repository, e.g. `--starter={user}/{repo}`
+- A folder in a public GitHub repository, e.g. `--starter={user}/{repo}/{folder}`
 - A URL of an archive, e.g. `--starter=https://github.com/{user}/{repo}/archive/main.zip`
 
-The URL of a `git` repository, e.g. `https://github.com/{user}/{repo}.git`, doesn't work. Use the URL of its archive instead.
+Add `@` and a tag, branch, or commit to use a specific version from GitHub, e.g. `--starter={user}/{repo}/{folder}@1.0.0`. If there is a local folder with the same name, it is used instead.
+
+The URL of a `git` repository, e.g. `https://github.com/{user}/{repo}.git`, doesn't work. Use `{user}/{repo}` or the URL of its archive instead.
 
 ## Files Added by django-new
 
