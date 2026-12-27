@@ -46,7 +46,7 @@ uvx django-new [--api | --data | --web | --worker] [name] [folder]
 
 - Project-specific files, e.g. `settings.py`, should always be in the same folder across different applications, i.e. not named the same as the application.
 - Tests should be written with `pytest` and should be located in `tests/` in the application directory, not per Django app.
-- Settings should be split into multiple files per environment (e.g. `config/settings/base.py`, `config/settings/production.py`, etc.)
+- One `settings.py` that reads environment variables is enough for a new project. [Split it](usage.md#split-settings-by-environment) when some settings only belong in one environment.
 - Knowing when to use either `django-admin` or `manage.py` is confusing.
 - The `DJANGO_SETTINGS_MODULE` environment variable is annoying to deal with; there should be simpler patterns for managing different environments.
 
