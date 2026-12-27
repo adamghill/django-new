@@ -25,8 +25,6 @@
 uvx django-new [--api | --data | --web | --worker] [name] [folder]
 ```
 
-ADD MOVIE HERE!
-
 ## Goals 🎯
 
 - Strike a balance between `django-admin startproject` and more full-fledged starter projects.
