@@ -1,7 +1,7 @@
 [project]
 name = "django-new"
 description = "Create new Django applications with pizazz. 🚀"
-version = "0.8.1"
+version = "0.9.0"
 requires-python = ">=3.11"
 readme = "README.md"
 license = { text = "MIT" }

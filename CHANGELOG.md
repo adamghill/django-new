@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.9.0
+
 - **Breaking:** Remove support for Python 3.10 and for Django 4.2, 5.0 and 5.1.
 - **Breaking:** Change the defaults of `--python` to `>=3.11` and `--django` to `>=5.2`.
 - Support Django 6.0 and 6.1. New projects have the settings of the latest Django that supports your version of Python.
