@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Add an example task to new `--worker` projects that use Django 6.0 or newer.
-- Show a message when a new app can't be added to `INSTALLED_APPS` because the project doesn't have a `settings.py`, e.g. when settings are split into multiple files.
+- Show what to add to `INSTALLED_APPS` and `urlpatterns` when the project's `settings.py` or `urls.py` can't be found, e.g. when settings are split into multiple files.
 
 ## 0.9.0
 
