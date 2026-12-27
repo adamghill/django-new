@@ -20,13 +20,13 @@ class ProjectCreator:
         self.name = name
         self.folder = folder
 
-    def create(self, display_name: str | None = None, python_version: str = ">=3.10", django_version: str = ">=5"):
+    def create(self, display_name: str | None = None, python_version: str = ">=3.11", django_version: str = ">=5.2"):
         """Create a new Django project.
 
         Args:
             display_name: The display name of the project (defaults to the project name)
-            python_version: Python version requirement string (e.g., '>=3.10')
-            django_version: Django version requirement string (e.g., '>=5')
+            python_version: Python version requirement string (e.g., '>=3.11')
+            django_version: Django version requirement string (e.g., '>=5.2')
         """
 
         call_command("startproject", self.name, self.folder)
@@ -110,16 +110,16 @@ class TemplateProjectCreator(ProjectCreator):
     def create(  # ty: ignore[incompatible-method-override] - each creator needs different options
         self,
         project_template: str,
-        python_version: str = ">=3.10",
-        django_version: str = ">=5",
+        python_version: str = ">=3.11",
+        django_version: str = ">=5.2",
         version_flags: tuple[str, ...] = (),
     ):
         """Create a new Django project from a template.
 
         Args:
             project_template: The template to use for the project (local path, URL, or `owner/repo/folder` on GitHub)
-            python_version: Python version requirement string (e.g., '>=3.10')
-            django_version: Django version requirement string (e.g., '>=5')
+            python_version: Python version requirement string (e.g., '>=3.11')
+            django_version: Django version requirement string (e.g., '>=5.2')
             version_flags: The version flags that the user passed in, e.g. `--python`
         """
         # `startproject` only replaces variables in `.py` files by default. List other files by name,
@@ -177,15 +177,15 @@ class MinimalProjectCreator(ProjectCreator):
 
     def create(  # ty: ignore[incompatible-method-override] - each creator needs different options
         self,
-        python_version: str = ">=3.10",
-        django_version: str = ">=5",
+        python_version: str = ">=3.11",
+        django_version: str = ">=5.2",
         app_creator_class: type[AppCreator] = AppCreator,
     ):
         """Create a minimal Django project.
 
         Args:
-            python_version: Python version requirement string (e.g., '>=3.10')
-            django_version: Django version requirement string (e.g., '>=5')
+            python_version: Python version requirement string (e.g., '>=3.11')
+            django_version: Django version requirement string (e.g., '>=5.2')
             app_creator_class: Creator for the type of app to put in the project
         """
         super().create(python_version=python_version, django_version=django_version)
