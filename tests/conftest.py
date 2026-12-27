@@ -1,3 +1,4 @@
+import sys
 import tempfile
 from pathlib import Path
 
@@ -53,13 +54,14 @@ def fake_fs(fs, request):
     project_root = Path(__file__).parent.parent
 
     # Add the Python installation directory so Django management commands work
-    python_lib = project_root / ".venv" / "lib"
+    environment = Path(sys.prefix)
+    python_lib = environment / "lib"
     fs.add_real_directory(
         str(python_lib),
         read_only=True,
     )
 
-    python_bin = project_root / ".venv" / "bin"
+    python_bin = environment / "bin"
     fs.add_real_directory(
         str(python_bin),
         read_only=True,
