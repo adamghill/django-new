@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.1
 
 - Show which files in a starter have invalid template syntax, instead of a traceback.
 - Show hidden files, e.g. `.env`, in the project structure.
