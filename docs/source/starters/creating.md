@@ -40,7 +40,7 @@ These variables come from Django's [`startproject`](https://docs.djangoproject.c
 
 Any other variable is left blank, and `django-new` shows a warning. Use the [`default`](https://docs.djangoproject.com/en/stable/ref/templates/builtins/#default) filter, e.g. `{{ author|default:"me" }}`, to set a value and avoid the warning.
 
-To keep template syntax in a rendered file, e.g. an example in `README.md`, put it inside of `{% verbatim %}` and `{% endverbatim %}`.
+To keep template syntax in a rendered file, e.g. an example in `README.md`, put it inside of `{% verbatim %}` and `{% endverbatim %}`. This is also needed for Python code that looks like template syntax, e.g. `{{0,3}}` in an f-string. Otherwise, `django-new` shows an error and doesn't create the project.
 
 ## File Names
 

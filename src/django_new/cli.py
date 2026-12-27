@@ -7,6 +7,7 @@ from typing import Annotated
 
 import typer
 from rich.markdown import Markdown
+from rich.markup import escape
 from rich.prompt import Confirm, Prompt
 
 from django_new.creators.app import (
@@ -258,7 +259,8 @@ def create_project(
                     app_name=subclassed_app_name, folder=folder_path, is_new_project=not project_already_existed
                 ).create()
     except CommandError as e:
-        cmd_error = str(e)
+        # Escaped because the message can contain square brackets, which `rich` would use as markup
+        cmd_error = escape(str(e))
         stderr(cmd_error)
 
         raise typer.Exit(1) from e
