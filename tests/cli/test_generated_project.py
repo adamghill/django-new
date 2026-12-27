@@ -131,10 +131,24 @@ def test_split_settings(temp_path):
     assert_file(temp_path / "blog/models.py")
 
 
-def test_app_without_project_has_no_settings_message(temp_path):
+def test_project_without_config_folder(temp_path):
+    """`startproject` puts the project-level files in a folder with the name of the project."""
+    create(temp_path, "site", "--project")
+    (temp_path / "config").rename(temp_path / "mysite")
+
+    result = create(temp_path, "blog", "--web")
+    output = " ".join(result.stderr.split())
+
+    assert 'Add this to `INSTALLED_APPS` manually: "blog.apps.BlogConfig"' in output
+    assert 'Add this to `urlpatterns` manually: path("blog/", include("blog.urls"))' in output
+    assert_file(temp_path / "blog/urls.py")
+    assert_file_missing(temp_path / "config/urls.py")
+
+
+def test_app_without_project_has_no_messages(temp_path):
     result = create(temp_path, "blog", "--app")
 
-    assert "INSTALLED_APPS" not in result.stderr
+    assert "manually" not in result.stderr
 
 
 def test_minimal_web(temp_path):

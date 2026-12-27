@@ -156,6 +156,10 @@ class AppCreator:
 
         if not urls_path.exists():
             logger.debug("Project urls.py doesn't exist")
+
+            if self.is_in_project():
+                stderr(f" · Could not find {urls_path}. Add this to `urlpatterns` manually: {url}")
+
             return
 
         transformer = Transformation(root_path=self.folder)
