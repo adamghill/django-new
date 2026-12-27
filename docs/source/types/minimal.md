@@ -45,3 +45,5 @@ uvx django-new --minimal --worker [name] [folder]
 ```
 
 With `--api` and `--web`, the example view is at `/`.
+
+It can't be used with `--project`, `--app`, or `--starter`.

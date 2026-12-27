@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Show an error when `--minimal` is used with `--project`, `--app`, or `--starter`. Before, it crashed, created nothing, or ignored the starter.
+
 ## 0.8.1
 
 - Show which files in a starter have invalid template syntax, instead of a traceback.

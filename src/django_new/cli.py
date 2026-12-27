@@ -133,6 +133,11 @@ def create_project(
 
         raise typer.Exit(1)
 
+    if minimal and (project or app or template is not None):
+        stderr("Cannot use --minimal with --project, --app, or --starter")
+
+        raise typer.Exit(1)
+
     django_new_type = DjangoNewType.APPLICATION
 
     if project:

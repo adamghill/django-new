@@ -328,3 +328,12 @@ def test_project_structure_shows_hidden_files(temp_path):
         assert ".git\n" not in output
         assert "HEAD" not in output
         assert ".DS_Store" not in output
+
+
+@pytest.mark.parametrize("args", [("--project",), ("--app",), ("--starter", "tests/django-template")])
+def test_minimal_with_incompatible_flag(temp_path, args):
+    result = runner.invoke(app, ["mini", str(temp_path / "mini"), "--minimal", *args])
+
+    assert result.exit_code == 1
+    assert "Cannot use --minimal with --project, --app, or --starter" in result.stderr
+    assert_file_missing(temp_path / "mini")
