@@ -200,8 +200,8 @@ def walk_directory(directory: Path, tree: Tree) -> None:
     )
 
     for path in paths:
-        # Remove hidden files
-        if path.name.startswith("."):
+        # Show files like `.env`, but not folders like `.git` and `.venv`
+        if path.name == ".DS_Store" or (path.name.startswith(".") and path.is_dir()):
             continue
 
         if path.is_dir():
