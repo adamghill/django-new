@@ -289,3 +289,25 @@ def test_starter_ignored_version_flags(temp_path):
 )
 def test_starter_no_version_warning(temp_path, files, args):
     assert create_from_starter(temp_path, files, *args) == ""
+
+
+def test_starter_invalid_files(temp_path):
+    starter = temp_path / "starter"
+    (starter / "scripts").mkdir(parents=True)
+    (starter / "manage.py").write_text("# {{ project_name }}\n")
+    (starter / "scripts/check.py").write_text('import re\n\nre.match(rf"{{0,3}}[/a]", "")\n')
+    (starter / "README.md").write_text("{% unknown [/b] %}\n")
+    (starter / "latin.py").write_bytes(b"# \xe9\n")
+    (starter / "index.html").write_text("{{0,3}}\n")
+
+    result = runner.invoke(app, ["mysite", str(temp_path / "mysite"), "--starter", str(starter)])
+    stderr = " ".join(result.stderr.split())
+
+    assert result.exit_code == 1
+    assert isinstance(result.exception, SystemExit)
+    assert "scripts/check.py, line 3: Could not parse the remainder: ',3' from '0,3'" in stderr
+    assert "README.md, line 1: Invalid block tag on line 1: 'unknown'" in stderr
+    assert "latin.py: not a UTF-8 file" in stderr
+    assert "index.html" not in stderr
+    # Nothing is copied when a file is invalid
+    assert list((temp_path / "mysite").iterdir()) == []

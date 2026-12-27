@@ -1,6 +1,7 @@
 import re
 from pathlib import Path
 
+from django.core.management.base import CommandError
 from django.core.management.commands.startproject import Command as StartProjectCommand
 from django.core.management.utils import handle_extensions
 from django.template import Context, Engine, TemplateSyntaxError
@@ -42,13 +43,17 @@ class StarterCommand(StartProjectCommand):
         return starter_path
 
     def find_unknown_variables(self, starter_path: Path) -> list[tuple[str, str]]:
-        """Find unknown variables in the files that `startproject` will render."""
+        """Find unknown variables in the files that `startproject` will render.
+
+        Raises a `CommandError` for files that can't be rendered, before anything is copied to the new project.
+        """
 
         name = self.starter_options["name"]
         context = {**self.starter_options, **dict.fromkeys(STARTPROJECT_VARIABLES, name)}
         extensions = tuple(handle_extensions(self.starter_options["extensions"]))
         file_names = {name.strip() for names in self.starter_options["files"] for name in names.split(",")}
         unknown_variables = []
+        errors = []
 
         for path in sorted(starter_path.rglob("*")):
             relative_path = path.relative_to(starter_path)
@@ -65,7 +70,22 @@ class StarterCommand(StartProjectCommand):
                     break
 
             if path.is_file() and (new_path.endswith(extensions) or path.name in file_names):
-                unknown_variables.extend((new_path, variable) for variable in get_unknown_variables(path, context))
+                try:
+                    unknown_variables.extend((new_path, variable) for variable in get_unknown_variables(path, context))
+                except TemplateSyntaxError as e:
+                    token = getattr(e, "token", None)
+                    line = f", line {token.lineno}" if token else ""
+                    # Some messages have several lines
+                    message = " ".join(str(e).split())
+                    errors.append(f"{relative_path}{line}: {message}")
+                except UnicodeDecodeError:
+                    errors.append(f"{relative_path}: not a UTF-8 file")
+
+        if errors:
+            raise CommandError(
+                "Couldn't create the project, because these files in the starter can't be rendered as "
+                "Django templates:\n" + "\n".join(f" · {error}" for error in errors)
+            )
 
         return unknown_variables
 
@@ -73,12 +93,8 @@ class StarterCommand(StartProjectCommand):
 def get_unknown_variables(path: Path, context: dict) -> list[str]:
     """Get the variables in a file that are not in the context, except for those with a default."""
 
-    try:
-        template = Engine(string_if_invalid=MARKER).from_string(path.read_text(encoding="utf-8"))
-        content = template.render(Context(context, autoescape=False))
-    except (TemplateSyntaxError, UnicodeDecodeError):
-        # `startproject` renders the same file and shows the error
-        return []
+    template = Engine(string_if_invalid=MARKER).from_string(path.read_text(encoding="utf-8"))
+    content = template.render(Context(context, autoescape=False))
 
     # Rendering is what finds the variables, so that loops and `{% if %}` work, but it doesn't apply default values
     pattern = re.escape(MARKER).replace("%s", "([^\x00]+)")
