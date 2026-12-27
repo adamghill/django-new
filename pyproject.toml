@@ -23,9 +23,10 @@ classifiers = [
   "Framework :: Django",
   "Framework :: Django :: 4",
   "Framework :: Django :: 5",
+  "Framework :: Django :: 6",
 ]
 dependencies = [
-    "django>=4.2,<6.0",
+    "django>=4.2",
     "libcst>=1.8.6",
     "typer",
     "tomlkit",

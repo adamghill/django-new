@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Support Django 6.0 and 6.1. New projects have the settings of the latest Django that supports your version of Python.
 - Show an error when `--minimal` is used with `--project`, `--app`, or `--starter`. Before, it crashed, created nothing, or ignored the starter.
 
 ## 0.8.1
