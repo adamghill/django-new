@@ -1,3 +1,5 @@
+import? '../django-lib-conventions/release.justfile'
+
 python_paths := "src tests noxfile.py"
 
 # List commands
