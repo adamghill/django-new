@@ -34,6 +34,6 @@ Read the titles in `docs/adr/` before adding a feature, a flag, or a dependency,
 
 ## Changes
 
-- Put each concern in its own branch and pull request.
+- Put each concern in its own branch and pull request, always based on `main`.
 - For changes that users notice, update `docs/source/` too, not only `CHANGELOG.md`.
 - `just release X.Y.Z` commits and tags a release. Pushing the tag publishes it to PyPI, so that step is a person's.
