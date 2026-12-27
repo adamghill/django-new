@@ -31,7 +31,7 @@ def format_string(content: str) -> str:
 
             if result.returncode == 0:
                 return result.stdout
-        except Exception as e:
+        except (OSError, UnicodeError) as e:
             logger.warning(f"Ruff format failed: {e}")
 
     # Fallback to black
@@ -48,7 +48,7 @@ def format_string(content: str) -> str:
 
             if result.returncode == 0:
                 return result.stdout
-        except Exception as e:
+        except (OSError, UnicodeError) as e:
             logger.warning(f"Black format failed: {e}")
 
     return content
@@ -73,7 +73,7 @@ def format_path(path: Path) -> None:
                 text=True,
             )
             return
-        except Exception as e:
+        except (OSError, UnicodeError) as e:
             logger.warning(f"Ruff format failed: {e}")
 
     # Fallback to black
@@ -86,5 +86,5 @@ def format_path(path: Path) -> None:
                 capture_output=True,
                 text=True,
             )
-        except Exception as e:
+        except (OSError, UnicodeError) as e:
             logger.warning(f"Black format failed: {e}")

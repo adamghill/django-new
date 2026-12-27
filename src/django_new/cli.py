@@ -43,7 +43,7 @@ class DjangoNewType(str, Enum):
     APP = "app"
 
 
-def version_callback(show_version: Annotated[bool, typer.Option()] = False) -> None:  # noqa: FBT002
+def version_callback(show_version: Annotated[bool, typer.Option()] = False) -> None:
     """Show the version and exit.
 
     Args:
@@ -58,14 +58,16 @@ def version_callback(show_version: Annotated[bool, typer.Option()] = False) -> N
     try:
         version_str = version("django-new")
     except ImportError:
-        logger.debug("Could not get version from importlib.metadata, so falling back to reading pyproject.toml")
+        logger.debug(
+            "Could not get version from importlib.metadata, so falling back to reading pyproject.toml"
+        )
 
         try:
-            from tomlkit import loads as toml_loads  # noqa: PLC0415
+            from tomlkit import loads as toml_loads
 
             resource = Path(__file__).parents[2] / "pyproject.toml"
             version_str = toml_loads(resource.read_text()).get("project", {}).get("version")
-        except Exception as e:
+        except (OSError, ValueError) as e:
             logger.error("Failed to read version from pyproject.toml", exc_info=e)
 
     if version_str:
@@ -80,15 +82,16 @@ def create_project(
     ctx: typer.Context,
     name: str | None = typer.Argument(None, help="Project name"),
     folder: str | None = typer.Argument(
-        None, help="Optional project folder to create the project in. Defaults to the current directory."
+        None,
+        help="Optional project folder to create the project in. Defaults to the current directory.",
     ),
-    project: bool = typer.Option(False, "--project", help="Create a project without an app."),  # noqa: FBT001
-    minimal: bool = typer.Option(False, "--minimal", help="Create a minimal project."),  # noqa: FBT001
-    app: bool = typer.Option(False, "--app", help="Create a default app."),  # noqa: FBT001
-    api: bool = typer.Option(False, "--api", help="Create an API."),  # noqa: FBT001
-    data: bool = typer.Option(False, "--data", help="Create a data app."),  # noqa: FBT001
-    web: bool = typer.Option(False, "--web", help="Create a website."),  # noqa: FBT001
-    worker: bool = typer.Option(False, "--worker", help="Create a worker."),  # noqa: FBT001
+    project: bool = typer.Option(False, "--project", help="Create a project without an app."),
+    minimal: bool = typer.Option(False, "--minimal", help="Create a minimal project."),
+    app: bool = typer.Option(False, "--app", help="Create a default app."),
+    api: bool = typer.Option(False, "--api", help="Create an API."),
+    data: bool = typer.Option(False, "--data", help="Create a data app."),
+    web: bool = typer.Option(False, "--web", help="Create a website."),
+    worker: bool = typer.Option(False, "--worker", help="Create a worker."),
     python_version: str = typer.Option(
         ">=3.11",
         "--python",
@@ -106,7 +109,7 @@ def create_project(
         "--project-template",
         help="Template to use to create an application. Can be a local path, a URL, or `owner/repo/folder` on GitHub.",
     ),
-    version: Annotated[  # noqa: ARG001
+    version: Annotated[
         bool | None,
         typer.Option(
             "--version",
@@ -115,8 +118,10 @@ def create_project(
             is_eager=True,
         ),
     ] = None,
-    verbose: bool = typer.Option(False, "--verbose", "-v", help="Enable verbose output for troubleshooting."),  # noqa: ARG001, FBT001
-    extra_verbose: bool = typer.Option(  # noqa: ARG001, FBT001
+    verbose: bool = typer.Option(
+        False, "--verbose", "-v", help="Enable verbose output for troubleshooting."
+    ),
+    extra_verbose: bool = typer.Option(
         False, "--extra-verbose", "-vv", help="Enable extra verbose output for troubleshooting."
     ),
 ):
@@ -145,13 +150,17 @@ def create_project(
     elif app:
         django_new_type = DjangoNewType.APP
 
-    console.print(Markdown(f"# Preparing to create a Django {django_new_type.value} ✨", style="green4"))
+    console.print(
+        Markdown(f"# Preparing to create a Django {django_new_type.value} ✨", style="green4")
+    )
     typer.echo()
 
     # Prompt for name
     if name is None:
         while not name:
-            name = Prompt.ask("[yellow]What would you like the application name to be[/yellow]").strip()
+            name = Prompt.ask(
+                "[yellow]What would you like the application name to be[/yellow]"
+            ).strip()
 
             if not name:
                 console.print("[red]Application name cannot be empty.[/red]")
@@ -171,7 +180,8 @@ def create_project(
         default_folder = f"./{name}" if folder_has_files_or_directories(Path(".")) else "."
 
         folder = Prompt.ask(
-            f"[yellow]Where should the new {django_new_type.value} be created?[/yellow]", default=default_folder
+            f"[yellow]Where should the new {django_new_type.value} be created?[/yellow]",
+            default=default_folder,
         )
         typer.echo()
 
@@ -226,7 +236,7 @@ def create_project(
             elif minimal:
                 with console.status("Setting up your minimal project...", spinner="dots"):
                     logger.debug("Project doesn't exist; make minimal")
-                    assert app_name is not None  # noqa: S101 - only `--project` doesn't have an app name
+                    assert app_name is not None  # `--minimal` can't be used with `--project`
                     MinimalProjectCreator(name=app_name, folder=folder_path).create(
                         python_version=python_version,
                         django_version=django_version,
@@ -245,7 +255,9 @@ def create_project(
                 with console.status("Setting up your project...", spinner="dots"):
                     logger.debug("Project doesn't exist; make classic")
                     ClassicProjectCreator(folder=folder_path).create(
-                        display_name=project_name, python_version=python_version, django_version=django_version
+                        display_name=project_name,
+                        python_version=python_version,
+                        django_version=django_version,
                     )
 
         # Create app
@@ -262,7 +274,9 @@ def create_project(
                     subclassed_app_name = app_name
 
                 app_creator_class(
-                    app_name=subclassed_app_name, folder=folder_path, is_new_project=not project_already_existed
+                    app_name=subclassed_app_name,
+                    folder=folder_path,
+                    is_new_project=not project_already_existed,
                 ).create()
     except CommandError as e:
         # Escaped because the message can contain square brackets, which `rich` would use as markup
@@ -320,11 +334,7 @@ def folder_has_files_or_directories(path: Path) -> bool:
         return False
 
     try:
-        for item in path.iterdir():
-            if not item.name.startswith("."):
-                return True
-
-        return False
+        return any(not item.name.startswith(".") for item in path.iterdir())
     except (OSError, PermissionError):
         return False
 
@@ -366,7 +376,9 @@ def get_folder_path(name: str, folder: str) -> tuple[Path, bool]:
         folder_name = name
 
         if response:
-            folder_name = Prompt.ask("[yellow]What should be the name of the new directory?[/yellow]", default=name)
+            folder_name = Prompt.ask(
+                "[yellow]What should be the name of the new directory?[/yellow]", default=name
+            )
         else:
             response = Confirm.ask(
                 f"[yellow]This will create files in '{folder_path}'. "
@@ -378,7 +390,8 @@ def get_folder_path(name: str, folder: str) -> tuple[Path, bool]:
                 return (folder_path, project_already_existed)
             else:
                 folder_name = Prompt.ask(
-                    "[yellow]Oh ok! What should be the name of the new directory?[/yellow]", default=name
+                    "[yellow]Oh ok! What should be the name of the new directory?[/yellow]",
+                    default=name,
                 )
 
         folder_path = folder_path / folder_name

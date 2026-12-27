@@ -26,14 +26,16 @@ _pytest.config.bestrelpath = patched_bestrelpath
 
 @pytest.fixture
 def temp_path():
-    tmp_dir = tempfile.TemporaryDirectory()
-
-    yield Path(tmp_dir.name)
+    with tempfile.TemporaryDirectory() as folder:
+        yield Path(folder)
 
 
 def pytest_addoption(parser):
     parser.addoption(
-        "--real-fs", action="store_true", default=False, help="Use the real filesystem instead of pyfakefs"
+        "--real-fs",
+        action="store_true",
+        default=False,
+        help="Use the real filesystem instead of pyfakefs",
     )
 
 

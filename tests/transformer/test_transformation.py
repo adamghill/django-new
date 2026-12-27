@@ -30,7 +30,9 @@ def test_modify_file_with_invalid_operation(transformation, temp_path):
     test_file.write_text("TEST_LIST = []")
 
     with pytest.raises(ValueError, match="cannot handle file"):
-        transformation.modify_file(path=test_file, operation=AppendToList(name="TEST_LIST", value='"item"'))
+        transformation.modify_file(
+            path=test_file, operation=AppendToList(name="TEST_LIST", value='"item"')
+        )
 
     assert test_file.read_text() == "TEST_LIST = []"
 
@@ -40,7 +42,9 @@ def test_modify_file_with_absolute_path(transformation, temp_path):
     test_file = temp_path / "test.py"
     test_file.write_text("TEST_LIST = []")
 
-    transformation.modify_file(path=test_file, operation=AppendToList(name="TEST_LIST", value='"item"'))
+    transformation.modify_file(
+        path=test_file, operation=AppendToList(name="TEST_LIST", value='"item"')
+    )
 
     assert test_file.read_text() == 'TEST_LIST = ["item"]'
 
@@ -50,6 +54,8 @@ def test_modify_file_with_relative_path(transformation, temp_path):
     test_file = temp_path / "test.py"
     test_file.write_text("TEST_LIST = []")
 
-    transformation.modify_file(path="test.py", operation=AppendToList(name="TEST_LIST", value='"item"'))
+    transformation.modify_file(
+        path="test.py", operation=AppendToList(name="TEST_LIST", value='"item"')
+    )
 
     assert test_file.read_text() == 'TEST_LIST = ["item"]'
