@@ -1,7 +1,7 @@
 import logging
 import re
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -85,7 +85,7 @@ class GitHubStarter:
             raise CommandError(f"Couldn't download {self.url}: {e}") from e
 
         try:
-            extract(archive_path, repo_path)
+            extract(str(archive_path), str(repo_path))
         except (ArchiveException, BadZipFile, SuspiciousOperation, OSError) as e:
             raise CommandError(f"Couldn't unpack {self.url}: {e}") from e
 
@@ -103,7 +103,7 @@ class GitHubStarter:
 
 
 @contextmanager
-def local_starter(starter: str) -> Iterator[str]:
+def local_starter(starter: str) -> Generator[str, None, None]:
     """Download a starter from GitHub if needed, because `startproject` can't use a folder inside of an archive.
 
     Local paths take precedence. They are returned without changes, and so are URLs.

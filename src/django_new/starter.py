@@ -107,5 +107,6 @@ def get_variables_with_default(template: Template) -> set[str]:
     return {
         str(node.filter_expression.var)
         for node in template.nodelist.get_nodes_by_type(VariableNode)
-        if any(getattr(func, "_filter_name", None) == "default" for func, _ in node.filter_expression.filters)
+        if isinstance(node, VariableNode)
+        and any(getattr(func, "_filter_name", None) == "default" for func, _ in node.filter_expression.filters)
     }

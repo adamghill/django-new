@@ -165,8 +165,8 @@ date: {now}
         html_file.write_text(html)
 
 
-def get_tree(directory: Path) -> str:
-    """Get the tree markdown."""
+def get_tree(directory: Path) -> Tree:
+    """Get the tree of files and folders."""
 
     tree = Tree(
         f":open_file_folder: [link file://{directory}]{directory}",
@@ -183,11 +183,11 @@ def get_tree_markdown(directory: Path) -> str:
     tree = get_tree(directory)
 
     # Capture tree output
-    capture_console = Console(file=StringIO(), width=100, force_terminal=False, color_system=None)
+    output = StringIO()
+    capture_console = Console(file=output, width=100, force_terminal=False, color_system=None)
     capture_console.print(tree)
-    tree_content = capture_console.file.getvalue()
 
-    return tree_content
+    return output.getvalue()
 
 
 def walk_directory(directory: Path, tree: Tree) -> None:
