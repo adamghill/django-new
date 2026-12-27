@@ -31,7 +31,8 @@ class ProjectCreator:
 
         call_command("startproject", self.name, self.folder)
         stdout(
-            f" · Project created at [blue][link file://{self.folder}]{self.folder}/[/blue] with configuration files in [blue][link file://{self.folder / self.name}]{self.name}/[/blue]"
+            f" · Project created at [blue][link file://{self.folder}]{self.folder}/[/blue] "
+            f"with configuration files in [blue][link file://{self.folder / self.name}]{self.name}/[/blue]"
         )
 
         self.read_settings_from_environment()

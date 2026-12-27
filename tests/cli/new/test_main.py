@@ -193,13 +193,9 @@ def test_template_zip_file(temp_path):
 
     # Run the CLI command in a subprocess to isolate the test from pyfakefs state leakage from other tests.
     cmd = [sys.executable, "-m", "django_new.cli", name, str(temp_path), "--template=tests/django-template.zip"]
-    result = subprocess.run(cmd, capture_output=True, text=True)  # noqa: S603
+    result = subprocess.run(cmd, check=False, capture_output=True, text=True)  # noqa: S603
 
-    if result.returncode != 0:
-        print("STDOUT:", result.stdout)
-        print("STDERR:", result.stderr)
-
-    assert result.returncode == 0
+    assert result.returncode == 0, f"STDOUT: {result.stdout}\nSTDERR: {result.stderr}"
 
     assert_file(temp_path / "manage.py")
 

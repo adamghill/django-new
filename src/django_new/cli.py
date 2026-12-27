@@ -128,7 +128,8 @@ def create_project(
     # Check for multiple flags at once that don't make sense being used together
     if sum([project, app, api, data, web, worker, template is not None]) > 1:
         stderr(
-            "Cannot specify more than one of --project, --app, --api, --data, --web, --worker, --starter-kit at the same time"
+            "Cannot specify more than one of --project, --app, --api, --data, --web, --worker, --starter-kit "
+            "at the same time"
         )
 
         raise typer.Exit(1)
@@ -353,7 +354,7 @@ def get_folder_path(name: str, folder: str) -> tuple[Path, bool]:
             )
         else:
             response = Confirm.ask(
-                f"[yellow]Hmm, the target directory is not empty. Should a new directory be created in it?[/yellow]",
+                "[yellow]Hmm, the target directory is not empty. Should a new directory be created in it?[/yellow]",
                 default=True,
             )
 
