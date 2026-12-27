@@ -72,13 +72,23 @@ class AppCreator:
         stdout(f" · [blue][link file://{tests_dir}]tests/{self.app_name}/[/blue] directory created")
 
         settings_path = self.get_configuration_path("settings.py")
+        apps_path = self.folder / self.app_name / "apps.py"
 
         if settings_path.exists():
-            apps_path = self.folder / self.app_name / "apps.py"
-
             self.add_app_to_installed_apps(
                 name=self.app_name, apps_path=apps_path, settings_path=settings_path
             )
+        elif self.is_in_project():
+            app_config_name = get_class_name(path=apps_path, base_class_name="AppConfig")
+            stderr(
+                f" · Could not find {settings_path}. "
+                f'Add this to `INSTALLED_APPS` manually: "{self.app_name}.apps.{app_config_name}"'
+            )
+
+    def is_in_project(self) -> bool:
+        """Whether the app is in a project, because an app can also be created without one."""
+
+        return (self.project_folder / "manage.py").exists()
 
     def get_configuration_path(self, file_name: str) -> Path:
         """Get the path to a project-level file, looking in the "config" folder if it isn't in the root."""
@@ -171,11 +181,18 @@ class AppCreator:
 
         settings_path = self.get_configuration_path("settings.py")
 
+        value = '[BASE_DIR / "static"]'
+
         if not settings_path.exists():
+            if self.is_in_project():
+                stderr(
+                    f" · Could not find {settings_path}. "
+                    f"Check that `STATICFILES_DIRS` includes the new static/ folder, e.g. {value}"
+                )
+
             return
 
         content = settings_path.read_text()
-        value = '[BASE_DIR / "static"]'
 
         # Don't guess when static files are already customized, e.g. `STATIC_ROOT` might be the same folder
         is_customized = "STATICFILES_DIRS" in content or "STATIC_ROOT" in content
