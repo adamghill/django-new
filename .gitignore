@@ -3,7 +3,17 @@ src/django_new.egg-info/
 .vscode
 _
 # Python
+.venv/
 __pycache__/
+dist/
+
+# Tools
+.nox/
+.pytest_cache/
+.ruff_cache/
+
+# Personal notes
+TODO
 
 # Coverage
 .coverage

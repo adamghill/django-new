@@ -4,10 +4,8 @@ description = "Create new Django applications with pizazz. 🚀"
 version = "0.8.1"
 requires-python = ">=3.11"
 readme = "README.md"
-license = "MIT"
-license-files = [
-  "LICENSE",
-]
+license = { text = "MIT" }
+authors = [{ name = "Adam Hill" }]
 keywords = [
   "django",
 ]
@@ -15,6 +13,7 @@ classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
   "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
@@ -33,6 +32,12 @@ dependencies = [
     "markdown-it-py>=4.0.0",
     "mdit-py-plugins>=0.5.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/adamghill/django-new"
+Source = "https://github.com/adamghill/django-new"
+Issues = "https://github.com/adamghill/django-new/issues"
+Changelog = "https://github.com/adamghill/django-new/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
@@ -158,5 +163,15 @@ include = ["src"]
 python = ".venv"
 
 [build-system]
-requires = ["uv_build>=0.8.12,<0.9.0"]
-build-backend = "uv_build"
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/django_new"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "CHANGELOG.md"]
+
+[tool.django-lib-conventions.skip]
+LICENSE = "the copyright starts in 2025, when django-new was first released"
+bench = "creating a project is not a hot path, so there are no benchmarks"
