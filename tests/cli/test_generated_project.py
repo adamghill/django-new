@@ -34,8 +34,10 @@ def create(path, *args):
 
 
 def run_python(path, code, settings="config.settings", **env):
-    environ = {k: v for k, v in os.environ.items() if k not in ("DEBUG", "SECRET_KEY", "ALLOWED_HOSTS")}
-    result = subprocess.run(  # noqa: S603
+    environ = {
+        k: v for k, v in os.environ.items() if k not in ("DEBUG", "SECRET_KEY", "ALLOWED_HOSTS")
+    }
+    result = subprocess.run(
         [sys.executable, "-c", code],
         cwd=path,
         env={**environ, "DJANGO_SETTINGS_MODULE": settings, **env},
@@ -52,9 +54,13 @@ def test_web(temp_path):
     create(temp_path, "site", "--web")
 
     assert run_python(temp_path, GET_STATUS % "/") == "200 Hello from web!"
-    assert_file(temp_path / "config/settings.py", "    'django.contrib.staticfiles',\n    \"web.apps.WebConfig\",\n]")
     assert_file(
-        temp_path / "config/urls.py", '    path(\'admin/\', admin.site.urls),\n    path("", include("web.urls")),'
+        temp_path / "config/settings.py",
+        "    'django.contrib.staticfiles',\n    \"web.apps.WebConfig\",\n]",
+    )
+    assert_file(
+        temp_path / "config/urls.py",
+        '    path(\'admin/\', admin.site.urls),\n    path("", include("web.urls")),',
     )
 
 
@@ -109,7 +115,9 @@ def test_installed_apps_is_not_a_list(temp_path):
 def test_minimal_web(temp_path):
     create(temp_path, "mini", "--minimal", "--web")
 
-    assert run_python(temp_path, GET_STATUS % "/", settings="mini.settings") == "200 Hello from mini!"
+    assert (
+        run_python(temp_path, GET_STATUS % "/", settings="mini.settings") == "200 Hello from mini!"
+    )
     assert_folder(temp_path / "static/css")
     assert_file(temp_path / "tests/mini/__init__.py")
     assert_file_missing(temp_path / "mini/tests")
@@ -125,22 +133,32 @@ def test_minimal_api(temp_path):
 
 @pytest.mark.parametrize(
     ("flag", "exists", "missing"),
-    [("--api", "views.py", "tasks.py"), ("--data", "models.py", "views.py"), ("--worker", "tasks.py", "views.py")],
+    [
+        ("--api", "views.py", "tasks.py"),
+        ("--data", "models.py", "views.py"),
+        ("--worker", "tasks.py", "views.py"),
+    ],
 )
 def test_minimal_types(temp_path, flag, exists, missing):
     create(temp_path, "mini", "--minimal", flag)
 
-    run_python(temp_path, "import django; django.setup(); import mini.urls", settings="mini.settings")
+    run_python(
+        temp_path, "import django; django.setup(); import mini.urls", settings="mini.settings"
+    )
     assert_file(temp_path / "mini" / exists)
     assert_file_missing(temp_path / "mini" / missing)
 
 
 def test_settings_from_environment(temp_path):
     result = create(temp_path, "site", "--project")
-    code = "from django.conf import settings as s; print(s.DEBUG, s.ALLOWED_HOSTS, s.SECRET_KEY[:15])"
+    code = (
+        "from django.conf import settings as s; print(s.DEBUG, s.ALLOWED_HOSTS, s.SECRET_KEY[:15])"
+    )
 
     assert run_python(temp_path, code) == "True [] django-insecure"
-    actual = run_python(temp_path, code, DEBUG="False", ALLOWED_HOSTS="a.com, b.com", SECRET_KEY="secret")
+    actual = run_python(
+        temp_path, code, DEBUG="False", ALLOWED_HOSTS="a.com, b.com", SECRET_KEY="secret"
+    )
     assert actual == "False ['a.com', 'b.com'] secret"
 
     assert_file(temp_path / ".env", "# Not loaded automatically", "DEBUG=True", "SECRET_KEY='")
@@ -157,7 +175,9 @@ call_command("check", fail_level="WARNING")
 """
 
 
-@pytest.mark.parametrize(("args", "settings"), [((), "config.settings"), (("--minimal",), "mini.settings")])
+@pytest.mark.parametrize(
+    ("args", "settings"), [((), "config.settings"), (("--minimal",), "mini.settings")]
+)
 def test_static_files_are_found(temp_path, args, settings):
     create(temp_path, "mini", "--web", *args)
     (temp_path / "static/css/site.css").write_text("")
@@ -183,13 +203,24 @@ def test_customized_static_settings_are_kept(temp_path):
     assert "STATICFILES_DIRS" in result.stderr
 
 
-@pytest.mark.parametrize("args", [("--web",), ("--api",), ("--minimal", "--web"), ("--minimal", "--api")])
+@pytest.mark.parametrize(
+    "args", [("--web",), ("--api",), ("--minimal", "--web"), ("--minimal", "--api")]
+)
 def test_generated_tests_pass(temp_path, args):
     create(temp_path, "mini", *args)
-    environ = {k: v for k, v in os.environ.items() if k != "DJANGO_SETTINGS_MODULE" and not k.startswith("PYTEST_")}
+    environ = {
+        k: v
+        for k, v in os.environ.items()
+        if k != "DJANGO_SETTINGS_MODULE" and not k.startswith("PYTEST_")
+    }
 
-    result = subprocess.run(  # noqa: S603
-        [sys.executable, "-m", "pytest"], cwd=temp_path, env=environ, capture_output=True, text=True, check=False
+    result = subprocess.run(
+        [sys.executable, "-m", "pytest"],
+        cwd=temp_path,
+        env=environ,
+        capture_output=True,
+        text=True,
+        check=False,
     )
 
     # Without a settings module, `pytest-django` skips the test instead of failing
@@ -330,7 +361,9 @@ def test_project_structure_shows_hidden_files(temp_path):
         assert ".DS_Store" not in output
 
 
-@pytest.mark.parametrize("args", [("--project",), ("--app",), ("--starter", "tests/django-template")])
+@pytest.mark.parametrize(
+    "args", [("--project",), ("--app",), ("--starter", "tests/django-template")]
+)
 def test_minimal_with_incompatible_flag(temp_path, args):
     result = runner.invoke(app, ["mini", str(temp_path / "mini"), "--minimal", *args])
 

@@ -45,7 +45,10 @@ class GitHubStarter:
 
         parts = match.groupdict(default="")
 
-        if any(part in ("", ".", "..") for part in [parts["repo"], *(parts["folder"] or "-").split("/")]):
+        if any(
+            part in ("", ".", "..")
+            for part in [parts["repo"], *(parts["folder"] or "-").split("/")]
+        ):
             return None
 
         return cls(**parts)
@@ -69,12 +72,12 @@ class GitHubStarter:
         logger.debug(f"Download {self.url}")
 
         try:
-            request = Request(self.url, headers={"User-Agent": "django-new"})  # noqa: S310
+            request = Request(self.url, headers={"User-Agent": "django-new"})  # noqa: S310 - always https://github.com
 
-            with urlopen(request, timeout=TIMEOUT_SECONDS) as response:  # noqa: S310
+            with urlopen(request, timeout=TIMEOUT_SECONDS) as response:  # noqa: S310 - always https://github.com
                 archive_path.write_bytes(response.read())
         except HTTPError as e:
-            if e.code == 404:  # noqa: PLR2004
+            if e.code == 404:
                 raise CommandError(
                     f"Couldn't find a starter: there is no local path with that name, and {self.name} "
                     "isn't a public GitHub repository or version."

@@ -17,7 +17,12 @@ class AppCreator:
     default_app_name: str | None = None
 
     def __init__(
-        self, app_name: str | None, folder: Path, *, is_new_project: bool = False, minimal_root: Path | None = None
+        self,
+        app_name: str | None,
+        folder: Path,
+        *,
+        is_new_project: bool = False,
+        minimal_root: Path | None = None,
     ):
         """Initialize the creator.
 
@@ -49,7 +54,9 @@ class AppCreator:
         (self.folder / self.app_name).mkdir(parents=True, exist_ok=True)
 
         call_command("startapp", self.app_name, self.folder / self.app_name)
-        stdout(f" · [blue][link file://{self.folder / self.app_name}]{self.app_name}/[/blue] directory created")
+        stdout(
+            f" · [blue][link file://{self.folder / self.app_name}]{self.app_name}/[/blue] directory created"
+        )
 
         # Remove tests.py in lieu of a root directory named tests
         (self.folder / self.app_name / "tests.py").unlink(missing_ok=True)
@@ -66,7 +73,9 @@ class AppCreator:
         if settings_path.exists():
             apps_path = self.folder / self.app_name / "apps.py"
 
-            self.add_app_to_installed_apps(name=self.app_name, apps_path=apps_path, settings_path=settings_path)
+            self.add_app_to_installed_apps(
+                name=self.app_name, apps_path=apps_path, settings_path=settings_path
+            )
 
     def get_configuration_path(self, file_name: str) -> Path:
         """Get the path to a project-level file, looking in the "config" folder if it isn't in the root."""
@@ -83,7 +92,10 @@ class AppCreator:
 
         views_path = self.folder / self.app_name / "views.py"
         views_path.unlink(missing_ok=True)
-        create_file(template_file=TemplateFile(views_path, {"app_name": self.app_name}), resource_path=resource_path)
+        create_file(
+            template_file=TemplateFile(views_path, {"app_name": self.app_name}),
+            resource_path=resource_path,
+        )
 
     def create_index_test(self, resource_path: str, url: str) -> None:
         """Create a test for the index view, so that a new project has a passing test to start from.
@@ -96,7 +108,8 @@ class AppCreator:
 
         create_file(
             template_file=TemplateFile(
-                self.project_folder / "tests" / self.app_name / "test_views.py", {"app_name": self.app_name, "url": url}
+                self.project_folder / "tests" / self.app_name / "test_views.py",
+                {"app_name": self.app_name, "url": url},
             ),
             resource_path=resource_path,
         )
@@ -118,7 +131,9 @@ class AppCreator:
             url_import = AddImport(self.app_name, "views")
         else:
             create_file(
-                template_file=TemplateFile(self.folder / self.app_name / "urls.py", {"app_name": self.app_name}),
+                template_file=TemplateFile(
+                    self.folder / self.app_name / "urls.py", {"app_name": self.app_name}
+                ),
                 resource_path="templates/app_template",
             )
             url = f'path("{prefix}", include("{self.app_name}.urls"))'
@@ -134,7 +149,9 @@ class AppCreator:
 
         try:
             # Append first because it fails, without changing the file, when `urlpatterns` isn't a plain list
-            transformer.modify_file(path=urls_path, operation=AppendToList(name="urlpatterns", value=url))
+            transformer.modify_file(
+                path=urls_path, operation=AppendToList(name="urlpatterns", value=url)
+            )
         except ValueError:
             stderr(f" · Could not update {urls_path}. Add this to `urlpatterns` manually: {url}")
             return
@@ -142,7 +159,9 @@ class AppCreator:
         transformer.modify_file(path=urls_path, operation=AddImport("django.urls", "path"))
         transformer.modify_file(path=urls_path, operation=url_import)
 
-        stdout(f" · [cyan]{self.app_name}[/cyan] URLs added to [blue][link file://{urls_path}]{urls_path.name}[/blue]")
+        stdout(
+            f" · [cyan]{self.app_name}[/cyan] URLs added to [blue][link file://{urls_path}]{urls_path.name}[/blue]"
+        )
 
     def add_static_folder_to_settings(self) -> None:
         """Add the project-level static folder to `STATICFILES_DIRS`."""
@@ -162,12 +181,16 @@ class AppCreator:
             operation = AddVariable("STATICFILES_DIRS", value, after="STATIC_URL")
 
             try:
-                Transformation(root_path=self.folder).modify_file(path=settings_path, operation=operation)
+                Transformation(root_path=self.folder).modify_file(
+                    path=settings_path, operation=operation
+                )
                 return
             except ValueError:
                 logger.debug("STATIC_URL is not in the settings file")
 
-        stderr(f" · Check that `STATICFILES_DIRS` in {settings_path} includes the new static/ folder, e.g. {value}")
+        stderr(
+            f" · Check that `STATICFILES_DIRS` in {settings_path} includes the new static/ folder, e.g. {value}"
+        )
 
     def add_app_to_installed_apps(self, name: str, apps_path: Path, settings_path: Path):
         logger.debug(f"Add {name} to INSTALLED_APPS")
@@ -179,7 +202,9 @@ class AppCreator:
                 fully_qualified_app_config_name = f"{name}.apps.{app_config_name}"
 
                 transformer = Transformation(root_path=self.folder)
-                operation = AppendToList(name="INSTALLED_APPS", value=f'"{fully_qualified_app_config_name}"')
+                operation = AppendToList(
+                    name="INSTALLED_APPS", value=f'"{fully_qualified_app_config_name}"'
+                )
 
                 try:
                     transformer.modify_file(path=settings_path, operation=operation)
@@ -209,7 +234,8 @@ class ApiAppCreator(AppCreator):
         self.create_index_view(resource_path="templates/api_template")
         self.add_urls_to_project()
         self.create_index_test(
-            resource_path="templates/api_template", url="/" if self.is_minimal else f"/{self.app_name}/"
+            resource_path="templates/api_template",
+            url="/" if self.is_minimal else f"/{self.app_name}/",
         )
 
         if self.is_new_project:
@@ -263,7 +289,9 @@ class WebAppCreator(AppCreator):
         self.create_index_test(resource_path="templates/app_template", url="/")
 
         # Create folder for templates
-        (self.folder / self.app_name / "templates" / self.app_name).mkdir(parents=True, exist_ok=True)
+        (self.folder / self.app_name / "templates" / self.app_name).mkdir(
+            parents=True, exist_ok=True
+        )
         urls_template_file = TemplateFile(
             self.folder / self.app_name / "templates" / self.app_name / "index.html",
             {"app_name": self.app_name},

@@ -20,7 +20,12 @@ class ProjectCreator:
         self.name = name
         self.folder = folder
 
-    def create(self, display_name: str | None = None, python_version: str = ">=3.11", django_version: str = ">=5.2"):
+    def create(
+        self,
+        display_name: str | None = None,
+        python_version: str = ">=3.11",
+        django_version: str = ">=5.2",
+    ):
         """Create a new Django project.
 
         Args:
@@ -65,7 +70,7 @@ class ProjectCreator:
             try:
                 create_file(template_file=template_file)
                 created_files.append(template_file.path.name)
-            except Exception as e:
+            except OSError as e:
                 stderr(str(e))
                 continue
 
@@ -141,7 +146,9 @@ class TemplateProjectCreator(ProjectCreator):
             stderr(f" · Unknown variable `{variable}` in {file_name} was left blank")
 
         if version_flags and (self.folder / "pyproject.toml").exists():
-            stderr(f" · Ignored {' and '.join(version_flags)} because the starter has its own pyproject.toml")
+            stderr(
+                f" · Ignored {' and '.join(version_flags)} because the starter has its own pyproject.toml"
+            )
 
         # Create additional files
         project_name = self.name
@@ -150,7 +157,11 @@ class TemplateProjectCreator(ProjectCreator):
             # `settings_module` is left out because the starter decides where its settings are
             TemplateFile(
                 self.folder / "pyproject.toml",
-                {"name": project_name, "python_version": python_version, "django_version": django_version},
+                {
+                    "name": project_name,
+                    "python_version": python_version,
+                    "django_version": django_version,
+                },
             ),
             TemplateFile(self.folder / "README.md", {"name": project_name}),
             TemplateFile(self.folder / ".gitignore"),
@@ -162,7 +173,7 @@ class TemplateProjectCreator(ProjectCreator):
                 if not template_file.path.exists():
                     create_file(template_file=template_file)
                     created_files.append(template_file.path.name)
-            except Exception as e:
+            except OSError as e:
                 stderr(str(e))
 
 
@@ -190,7 +201,9 @@ class MinimalProjectCreator(ProjectCreator):
         """
         super().create(python_version=python_version, django_version=django_version)
 
-        app_creator_class(app_name=self.name, folder=self.folder / self.name, minimal_root=self.folder).create()
+        app_creator_class(
+            app_name=self.name, folder=self.folder / self.name, minimal_root=self.folder
+        ).create()
 
         logger.debug("Move app to project folder")
         for item in (self.folder / self.name / self.name).iterdir():
