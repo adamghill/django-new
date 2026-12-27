@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an example task to new `--worker` projects that use Django 6.0 or newer.
+
 ## 0.9.0
 
 - **Breaking:** Remove support for Python 3.10 and for Django 4.2, 5.0 and 5.1.
