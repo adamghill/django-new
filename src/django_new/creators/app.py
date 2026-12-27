@@ -192,7 +192,8 @@ class AppCreator:
                     return
 
                 stdout(
-                    f" · [cyan]{fully_qualified_app_config_name}[/cyan] added to [cyan]INSTALLED_APPS[/cyan] in [blue][link file://{settings_path}]{settings_path.name}[/blue]"
+                    f" · [cyan]{fully_qualified_app_config_name}[/cyan] added to [cyan]INSTALLED_APPS[/cyan] "
+                    f"in [blue][link file://{settings_path}]{settings_path.name}[/blue]"
                 )
             else:
                 logger.error("app_config_name could not be determined")

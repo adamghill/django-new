@@ -69,7 +69,7 @@ class Summarizer:
         docs_dir = self.folder_path / "django_new/md/"
         docs_dir.mkdir(parents=True, exist_ok=True)
 
-        now = datetime.now().isoformat()
+        now = datetime.now().isoformat()  # noqa: DTZ005 - local time, because it is shown to the user
         content = ""
 
         if self.ctx.params["project"] is True:
@@ -151,7 +151,7 @@ date: {now}
 </head>
 <body>
 <main>
-"""
+"""  # noqa: E501 - minified CSS
 
         md = MarkdownIt().use(front_matter_plugin)
 

@@ -21,7 +21,7 @@ def format_string(content: str) -> str:
     ruff_path = shutil.which("ruff")
     if ruff_path:
         try:
-            result = subprocess.run(
+            result = subprocess.run(  # noqa: S603 - the path is from `which` and there is no shell
                 [ruff_path, "format", "-"],
                 check=False,
                 input=content,
@@ -38,7 +38,7 @@ def format_string(content: str) -> str:
     black_path = shutil.which("black")
     if black_path:
         try:
-            result = subprocess.run(
+            result = subprocess.run(  # noqa: S603 - the path is from `which` and there is no shell
                 [black_path, "-"],
                 check=False,
                 input=content,
@@ -66,7 +66,7 @@ def format_path(path: Path) -> None:
     ruff_path = shutil.which("ruff")
     if ruff_path:
         try:
-            subprocess.run(
+            subprocess.run(  # noqa: S603 - the path is from `which` and there is no shell
                 [ruff_path, "format", str(path)],
                 check=False,
                 capture_output=True,
@@ -80,7 +80,7 @@ def format_path(path: Path) -> None:
     black_path = shutil.which("black")
     if black_path:
         try:
-            subprocess.run(
+            subprocess.run(  # noqa: S603 - the path is from `which` and there is no shell
                 [black_path, str(path)],
                 check=False,
                 capture_output=True,
