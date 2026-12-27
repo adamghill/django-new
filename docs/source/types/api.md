@@ -64,4 +64,45 @@ With `--minimal`, the example view is at `/`.
 
 Django's [community ecosystem](https://www.djangoproject.com/community/ecosystem/#api-development) page has more packages for APIs, authentication, background tasks, and other features.
 
-If the API is called by a browser from a different domain, it will also need [django-cors-headers](https://github.com/adamchainz/django-cors-headers).
+## Calling the API from a browser
+
+Browsers block JavaScript from reading a response from a different origin, unless the response has CORS headers that allow it. The scheme, domain, and port are all part of the origin, so a frontend at `http://localhost:5173` can't read an API at `http://localhost:8000`. Mobile apps, scripts, and other servers aren't affected.
+
+Django doesn't have built-in support for CORS, but [django-cors-headers](https://github.com/adamchainz/django-cors-headers) adds the headers.
+
+```bash
+uv add django-cors-headers
+```
+
+Then, update `config/settings.py`:
+
+```python
+INSTALLED_APPS = [
+    # ...
+    "corsheaders",
+]
+
+MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",  # before the other middleware
+    "django.middleware.security.SecurityMiddleware",
+    # ...
+]
+
+# The origins of the frontend, without a path or a trailing slash
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "https://www.example.com",
+]
+
+# Only add the headers to the API
+CORS_URLS_REGEX = r"^/api/.*$"
+```
+
+Avoid `CORS_ALLOW_ALL_ORIGINS = True` unless the API is public, because it lets any website read the responses.
+
+If the frontend logs in with Django's session cookie, it also needs:
+
+- `CORS_ALLOW_CREDENTIALS = True`, and `credentials: "include"` in calls to `fetch`
+- The frontend's origins in [`CSRF_TRUSTED_ORIGINS`](https://docs.djangoproject.com/en/stable/ref/settings/#csrf-trusted-origins), for requests that change data
+
+CORS isn't needed when the frontend and the API have the same origin, for example when a proxy sends `/api/` to Django.
