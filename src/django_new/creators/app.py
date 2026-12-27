@@ -28,14 +28,13 @@ class AppCreator:
             minimal_root: The project's root folder when the app is being merged into a minimal project
         """
 
-        self.app_name = app_name
+        if app_name is None:
+            app_name = self.default_app_name
 
-        if self.app_name is None:
-            self.app_name = self.default_app_name
-
-        if not self.app_name:
+        if not app_name:
             raise ValueError("App name is unknown")
 
+        self.app_name: str = app_name
         self.folder = folder
         self.is_new_project = is_new_project
         self.is_minimal = minimal_root is not None

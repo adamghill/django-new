@@ -1,4 +1,3 @@
-import importlib.resources
 import logging
 from enum import Enum
 from importlib.metadata import version
@@ -64,7 +63,7 @@ def version_callback(show_version: Annotated[bool, typer.Option()] = False) -> N
         try:
             from tomlkit import loads as toml_loads  # noqa: PLC0415
 
-            resource = importlib.resources.files("django_new").parent.parent / "pyproject.toml"
+            resource = Path(__file__).parents[2] / "pyproject.toml"
             version_str = toml_loads(resource.read_text()).get("project", {}).get("version")
         except Exception as e:
             logger.error("Failed to read version from pyproject.toml", exc_info=e)
@@ -227,6 +226,7 @@ def create_project(
             elif minimal:
                 with console.status("Setting up your minimal project...", spinner="dots"):
                     logger.debug("Project doesn't exist; make minimal")
+                    assert app_name is not None  # noqa: S101 - only `--project` doesn't have an app name
                     MinimalProjectCreator(name=app_name, folder=folder_path).create(
                         python_version=python_version,
                         django_version=django_version,

@@ -104,10 +104,10 @@ class ProjectCreator:
 
 
 class TemplateProjectCreator(ProjectCreator):
-    def __init__(self, name: str, folder: str):
+    def __init__(self, name: str, folder: Path):
         super().__init__(name=name, folder=folder)
 
-    def create(
+    def create(  # ty: ignore[incompatible-method-override] - each creator needs different options
         self,
         project_template: str,
         python_version: str = ">=3.10",
@@ -167,15 +167,15 @@ class TemplateProjectCreator(ProjectCreator):
 
 
 class ClassicProjectCreator(ProjectCreator):
-    def __init__(self, folder: str):
+    def __init__(self, folder: Path):
         super().__init__(name=CLASSIC_CONFIGURATION_PATH_NAME, folder=folder)
 
 
 class MinimalProjectCreator(ProjectCreator):
-    def __init__(self, name: str, folder: str):
+    def __init__(self, name: str, folder: Path):
         super().__init__(name=name, folder=folder)
 
-    def create(
+    def create(  # ty: ignore[incompatible-method-override] - each creator needs different options
         self,
         python_version: str = ">=3.10",
         django_version: str = ">=5",

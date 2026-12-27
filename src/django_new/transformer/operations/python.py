@@ -37,13 +37,13 @@ class AppendToList(PythonOperation):
 
             return True
 
-        def leave_ClassDef(self, _: cst.ClassDef, updated_node: cst.CSTNode) -> cst.CSTNode:  # noqa: N802
+        def leave_ClassDef(self, original_node: cst.ClassDef, updated_node: cst.ClassDef) -> cst.ClassDef:  # noqa: ARG002, N802
             if self.current_name:
                 self.current_name.pop()
 
             return updated_node
 
-        def leave_Assign(self, _: cst.Assign, updated_node: cst.Assign) -> cst.CSTNode:  # noqa: N802
+        def leave_Assign(self, original_node: cst.Assign, updated_node: cst.Assign) -> cst.Assign:  # noqa: ARG002, N802
             # Skip if we're not at the right path depth
             # For nested attributes, the path length should match the current name parts
             # e.g., for 'Settings.INSTALLED_APPS', we want to match when current_name is ['Settings']
@@ -222,13 +222,13 @@ class AssignVariable(PythonOperation):
             self.value = value
             self.found = False
 
-        def visit_ClassDef(self, _: cst.ClassDef) -> bool:  # noqa: N802
+        def visit_ClassDef(self, node: cst.ClassDef) -> bool:  # noqa: ARG002, N802
             return False
 
-        def visit_FunctionDef(self, _: cst.FunctionDef) -> bool:  # noqa: N802
+        def visit_FunctionDef(self, node: cst.FunctionDef) -> bool:  # noqa: ARG002, N802
             return False
 
-        def leave_Assign(self, _: cst.Assign, updated_node: cst.Assign) -> cst.CSTNode:  # noqa: N802
+        def leave_Assign(self, original_node: cst.Assign, updated_node: cst.Assign) -> cst.Assign:  # noqa: ARG002, N802
             for target in updated_node.targets:
                 if isinstance(target.target, cst.Name) and target.target.value == self.name:
                     self.found = True

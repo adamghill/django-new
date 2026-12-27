@@ -7,6 +7,7 @@ uv run pytest
 - CI runs the tests on Python 3.10 to 3.14, and `ruff`. Run `uv run ruff check` and `uv run ruff format` before you commit.
 - When an error from `ruff` is intended, add `# noqa: {code} - {reason}`.
 - The `fake_fs` fixture reads packages from `.venv` in the root of the repository. To test another version of Python, use a second checkout with its own `.venv`, not `UV_PROJECT_ENVIRONMENT`.
+- CI checks the types in `src` with `uv run ty check`. Run it before you commit. When an error is intended, add `# ty: ignore[{rule}] - {reason}`.
 - After changing how projects are created, also create one with a clean install, which doesn't have the dev dependencies. `uvx --from .` can run an old cached build instead of your change.
 
 ```bash
