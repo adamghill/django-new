@@ -76,7 +76,7 @@ config
 5. Set `DJANGO_SETTINGS_MODULE=config.settings.production` in production. Without it, Django uses the local settings.
 
 ```{note}
-`django-new` only updates `settings.py`. After you split it, add new apps to `INSTALLED_APPS` in `base.py` yourself.
+`django-new` only updates `settings.py`. After you split it, add new apps to `INSTALLED_APPS` in `base.py` yourself. `django-new` shows what to add.
 ```
 
 ## Tests

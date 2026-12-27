@@ -16,5 +16,5 @@ Splitting is structure, so [ADR 0007](0007-opinionated-structure-neutral-librari
 ## Consequences
 
 - Projects that grow settings for only one environment have to split the file themselves. The steps are in `docs/source/usage.md`.
-- `django-new` only looks for `settings.py`, so it doesn't add new apps to `INSTALLED_APPS` in a project with split settings.
+- `django-new` only looks for `settings.py`, so in a project with split settings it shows what to add to `INSTALLED_APPS` instead of adding it.
 - A starter can still have split settings.

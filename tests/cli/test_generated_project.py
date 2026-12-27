@@ -113,6 +113,30 @@ def test_installed_apps_is_not_a_list(temp_path):
     assert_file(temp_path / "blog/models.py")
 
 
+def test_split_settings(temp_path):
+    """The app is still created when the project doesn't have a `settings.py`."""
+    create(temp_path, "site", "--project")
+    settings = temp_path / "config/settings"
+    settings.mkdir()
+    (temp_path / "config/settings.py").rename(settings / "base.py")
+    (settings / "__init__.py").write_text("from .base import *\n")
+    original = (settings / "base.py").read_text()
+
+    result = create(temp_path, "blog", "--web")
+    output = " ".join(result.stderr.split())
+
+    assert 'Add this to `INSTALLED_APPS` manually: "blog.apps.BlogConfig"' in output
+    assert "STATICFILES_DIRS" in output
+    assert (settings / "base.py").read_text() == original
+    assert_file(temp_path / "blog/models.py")
+
+
+def test_app_without_project_has_no_settings_message(temp_path):
+    result = create(temp_path, "blog", "--app")
+
+    assert "INSTALLED_APPS" not in result.stderr
+
+
 def test_minimal_web(temp_path):
     create(temp_path, "mini", "--minimal", "--web")
 
