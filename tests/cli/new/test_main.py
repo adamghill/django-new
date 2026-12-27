@@ -176,8 +176,8 @@ def test_template_zip_file(temp_path):
 
     if False:
         # Create zip file from template directory
-        import os  # noqa: PLC0415
-        import zipfile  # noqa: PLC0415
+        import os
+        import zipfile
 
         with zipfile.ZipFile("tests/django-template.zip", "w", zipfile.ZIP_DEFLATED) as zipf:
             for root, _, files in os.walk("tests/django-template"):
@@ -192,8 +192,15 @@ def test_template_zip_file(temp_path):
     name = "new_project"
 
     # Run the CLI command in a subprocess to isolate the test from pyfakefs state leakage from other tests.
-    cmd = [sys.executable, "-m", "django_new.cli", name, str(temp_path), "--template=tests/django-template.zip"]
-    result = subprocess.run(cmd, check=False, capture_output=True, text=True)  # noqa: S603
+    cmd = [
+        sys.executable,
+        "-m",
+        "django_new.cli",
+        name,
+        str(temp_path),
+        "--template=tests/django-template.zip",
+    ]
+    result = subprocess.run(cmd, check=False, capture_output=True, text=True)
 
     assert result.returncode == 0, f"STDOUT: {result.stdout}\nSTDERR: {result.stderr}"
 

@@ -32,18 +32,20 @@ class AppendToList(PythonOperation):
             self.found = False
             self.current_name = []
 
-        def visit_ClassDef(self, node: cst.ClassDef) -> bool | None:  # noqa: N802
+        def visit_ClassDef(self, node: cst.ClassDef) -> bool | None:
             self.current_name.append(node.name.value)
 
             return True
 
-        def leave_ClassDef(self, original_node: cst.ClassDef, updated_node: cst.ClassDef) -> cst.ClassDef:  # noqa: ARG002, N802
+        def leave_ClassDef(
+            self, original_node: cst.ClassDef, updated_node: cst.ClassDef
+        ) -> cst.ClassDef:
             if self.current_name:
                 self.current_name.pop()
 
             return updated_node
 
-        def leave_Assign(self, original_node: cst.Assign, updated_node: cst.Assign) -> cst.Assign:  # noqa: ARG002, N802
+        def leave_Assign(self, original_node: cst.Assign, updated_node: cst.Assign) -> cst.Assign:
             # Skip if we're not at the right path depth
             # For nested attributes, the path length should match the current name parts
             # e.g., for 'Settings.INSTALLED_APPS', we want to match when current_name is ['Settings']
@@ -65,7 +67,11 @@ class AppendToList(PythonOperation):
                         return self._add_to_list_node(updated_node)
 
                 # If not in a class context, just match the name
-                elif len(self.name) == 1 and target_name == self.name[0] and isinstance(updated_node.value, cst.List):
+                elif (
+                    len(self.name) == 1
+                    and target_name == self.name[0]
+                    and isinstance(updated_node.value, cst.List)
+                ):
                     self.found = True
 
                     return self._add_to_list_node(updated_node)
@@ -85,7 +91,9 @@ class AppendToList(PythonOperation):
                     attr_parts.reverse()  # Reverse to get the correct order
 
                     # Check if the full path matches our target
-                    if ".".join(attr_parts) == ".".join(self.name) and isinstance(updated_node.value, cst.List):
+                    if ".".join(attr_parts) == ".".join(self.name) and isinstance(
+                        updated_node.value, cst.List
+                    ):
                         self.found = True
                         return self._add_to_list_node(updated_node)
 
@@ -121,7 +129,9 @@ class AppendToList(PythonOperation):
 
             return node.with_changes(value=self._insert_element(node.value, index, new_element))
 
-        def _insert_element(self, list_node: cst.List, index: int, new_element: cst.Element) -> cst.List:
+        def _insert_element(
+            self, list_node: cst.List, index: int, new_element: cst.Element
+        ) -> cst.List:
             """Insert an element, matching how the existing elements are laid out"""
 
             elements = list(list_node.elements)
@@ -132,7 +142,9 @@ class AppendToList(PythonOperation):
             separator = self._get_separator(list_node)
 
             if index < len(elements):
-                elements.insert(index, new_element.with_changes(comma=cst.Comma(whitespace_after=separator)))
+                elements.insert(
+                    index, new_element.with_changes(comma=cst.Comma(whitespace_after=separator))
+                )
 
                 return list_node.with_changes(elements=elements)
 
@@ -146,9 +158,13 @@ class AppendToList(PythonOperation):
                 before_rbracket, cst.ParenthesizedWhitespace
             ):
                 # Comments after the last element are stored on the bracket; keep them next to that element
-                separator = before_rbracket.with_changes(indent=separator.indent, last_line=separator.last_line)
+                separator = before_rbracket.with_changes(
+                    indent=separator.indent, last_line=separator.last_line
+                )
                 rbracket = rbracket.with_changes(
-                    whitespace_before=before_rbracket.with_changes(first_line=cst.TrailingWhitespace(), empty_lines=[])
+                    whitespace_before=before_rbracket.with_changes(
+                        first_line=cst.TrailingWhitespace(), empty_lines=[]
+                    )
                 )
 
             elements[-1] = last_element.with_changes(comma=cst.Comma(whitespace_after=separator))
@@ -159,15 +175,23 @@ class AppendToList(PythonOperation):
             """Get the whitespace between elements: a newline and indent for multi-line lists, otherwise a space"""
 
             candidates = [list_node.lbracket.whitespace_after]
-            candidates.extend(e.comma.whitespace_after for e in list_node.elements if isinstance(e.comma, cst.Comma))
+            candidates.extend(
+                e.comma.whitespace_after
+                for e in list_node.elements
+                if isinstance(e.comma, cst.Comma)
+            )
 
             for whitespace in candidates:
                 if isinstance(whitespace, cst.ParenthesizedWhitespace):
-                    return cst.ParenthesizedWhitespace(indent=whitespace.indent, last_line=whitespace.last_line)
+                    return cst.ParenthesizedWhitespace(
+                        indent=whitespace.indent, last_line=whitespace.last_line
+                    )
 
             return cst.SimpleWhitespace(" ")
 
-    def __init__(self, name: str, value: str, position: int | None = None, after: str | None = None):
+    def __init__(
+        self, name: str, value: str, position: int | None = None, after: str | None = None
+    ):
         self.name = name
         self.value = value
         self.position = position
@@ -222,13 +246,13 @@ class AssignVariable(PythonOperation):
             self.value = value
             self.found = False
 
-        def visit_ClassDef(self, node: cst.ClassDef) -> bool:  # noqa: ARG002, N802
+        def visit_ClassDef(self, node: cst.ClassDef) -> bool:
             return False
 
-        def visit_FunctionDef(self, node: cst.FunctionDef) -> bool:  # noqa: ARG002, N802
+        def visit_FunctionDef(self, node: cst.FunctionDef) -> bool:
             return False
 
-        def leave_Assign(self, original_node: cst.Assign, updated_node: cst.Assign) -> cst.Assign:  # noqa: ARG002, N802
+        def leave_Assign(self, original_node: cst.Assign, updated_node: cst.Assign) -> cst.Assign:
             for target in updated_node.targets:
                 if isinstance(target.target, cst.Name) and target.target.value == self.name:
                     self.found = True

@@ -51,7 +51,9 @@ class StarterCommand(StartProjectCommand):
         name = self.starter_options["name"]
         context = {**self.starter_options, **dict.fromkeys(STARTPROJECT_VARIABLES, name)}
         extensions = tuple(handle_extensions(self.starter_options["extensions"]))
-        file_names = {name.strip() for names in self.starter_options["files"] for name in names.split(",")}
+        file_names = {
+            name.strip() for names in self.starter_options["files"] for name in names.split(",")
+        }
         unknown_variables = []
         errors = []
 
@@ -59,7 +61,9 @@ class StarterCommand(StartProjectCommand):
             relative_path = path.relative_to(starter_path)
 
             # Folders that `startproject` skips
-            if any(part.startswith(".") or part == "__pycache__" for part in relative_path.parts[:-1]):
+            if any(
+                part.startswith(".") or part == "__pycache__" for part in relative_path.parts[:-1]
+            ):
                 continue
 
             new_path = str(relative_path).replace("project_name", name)
@@ -71,7 +75,9 @@ class StarterCommand(StartProjectCommand):
 
             if path.is_file() and (new_path.endswith(extensions) or path.name in file_names):
                 try:
-                    unknown_variables.extend((new_path, variable) for variable in get_unknown_variables(path, context))
+                    unknown_variables.extend(
+                        (new_path, variable) for variable in get_unknown_variables(path, context)
+                    )
                 except TemplateSyntaxError as e:
                     token = getattr(e, "token", None)
                     line = f", line {token.lineno}" if token else ""
@@ -100,7 +106,9 @@ def get_unknown_variables(path: Path, context: dict) -> list[str]:
     pattern = re.escape(MARKER).replace("%s", "([^\x00]+)")
     variables = dict.fromkeys(re.findall(pattern, content))
 
-    return [variable for variable in variables if variable not in get_variables_with_default(template)]
+    return [
+        variable for variable in variables if variable not in get_variables_with_default(template)
+    ]
 
 
 def get_variables_with_default(template: Template) -> set[str]:
@@ -108,5 +116,8 @@ def get_variables_with_default(template: Template) -> set[str]:
         str(node.filter_expression.var)
         for node in template.nodelist.get_nodes_by_type(VariableNode)
         if isinstance(node, VariableNode)
-        and any(getattr(func, "_filter_name", None) == "default" for func, _ in node.filter_expression.filters)
+        and any(
+            getattr(func, "_filter_name", None) == "default"
+            for func, _ in node.filter_expression.filters
+        )
     }

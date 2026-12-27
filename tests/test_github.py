@@ -17,9 +17,9 @@ def github(monkeypatch):
     """Answer downloads with a repository that has two starters, and keep track of the URLs."""
 
     class GitHub:
-        urls: list = []  # noqa: RUF012
+        urls: list = []
         error = None
-        files = {  # noqa: RUF012
+        files = {
             "README.md": "The repo",
             "one/manage.py": "# {{ project_name }} one\n",
             "one/templates/index.html": "{{ title }}",
@@ -28,7 +28,7 @@ def github(monkeypatch):
         }
         content = None
 
-        def urlopen(self, request, timeout):  # noqa: ARG002
+        def urlopen(self, request, timeout):
             self.urls.append(request.full_url)
 
             if self.error:
@@ -50,7 +50,9 @@ def github(monkeypatch):
 
 
 def create(path, starter):
-    result = runner.invoke(app, ["mysite", str(path / "mysite"), "--starter", starter], catch_exceptions=False)
+    result = runner.invoke(
+        app, ["mysite", str(path / "mysite"), "--starter", starter], catch_exceptions=False
+    )
 
     # The console wraps long lines
     return result.exit_code, " ".join(result.output.split())
@@ -94,8 +96,14 @@ def test_parse_other_values(starter):
 
 
 def test_url():
-    assert GitHubStarter.parse("owner/repo/kit").url == "https://github.com/owner/repo/archive/HEAD.zip"
-    assert GitHubStarter.parse("owner/repo/kit@v1").url == "https://github.com/owner/repo/archive/v1.zip"
+    assert (
+        GitHubStarter.parse("owner/repo/kit").url
+        == "https://github.com/owner/repo/archive/HEAD.zip"
+    )
+    assert (
+        GitHubStarter.parse("owner/repo/kit@v1").url
+        == "https://github.com/owner/repo/archive/v1.zip"
+    )
 
 
 def test_folder(temp_path, github):
@@ -140,7 +148,10 @@ def test_missing_repo(temp_path, github):
     exit_code, output = create(temp_path, "owner/repo/one@v1")
 
     assert exit_code == 1
-    assert "no local path with that name, and owner/repo@v1 isn't a public GitHub repository or version" in output
+    assert (
+        "no local path with that name, and owner/repo@v1 isn't a public GitHub repository or version"
+        in output
+    )
 
 
 def test_missing_folder(temp_path, github):
@@ -151,7 +162,8 @@ def test_missing_folder(temp_path, github):
 
 
 @pytest.mark.parametrize(
-    "error", [HTTPError("", 500, "Oops", None, io.BytesIO()), URLError("Oops"), TimeoutError("Oops")]
+    "error",
+    [HTTPError("", 500, "Oops", None, io.BytesIO()), URLError("Oops"), TimeoutError("Oops")],
 )
 def test_failed_download(temp_path, github, error):
     github.error = error

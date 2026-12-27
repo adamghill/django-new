@@ -30,7 +30,9 @@ def create_file(
     logger.debug(f"Create file, {template_file.path}, if it doesn't exist")
 
     if template_file.path.exists():
-        logger.debug(f"Do not create template file, {template_file.path}, because it already exists")
+        logger.debug(
+            f"Do not create template file, {template_file.path}, because it already exists"
+        )
     else:
         engine = Engine(debug=False, autoescape=False)
 

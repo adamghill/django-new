@@ -51,12 +51,16 @@ class Summarizer:
         runserver = f"uv run {env_file}python manage.py runserver"
 
         if self.project_already_existed:
-            next_steps.append(f"Run the following command to start the development server: `{runserver}`")
+            next_steps.append(
+                f"Run the following command to start the development server: `{runserver}`"
+            )
         else:
             if str(self.folder_path) != ".":
                 next_steps.append(f"Go to your project directory: `cd {self.folder_path}`")
 
-            next_steps.append(f"Run the following command to start the development server: `{runserver}`")
+            next_steps.append(
+                f"Run the following command to start the development server: `{runserver}`"
+            )
 
         for idx, step in enumerate(next_steps):
             next_steps_md += f"{idx + 1}. {step}\n"
@@ -69,7 +73,7 @@ class Summarizer:
         docs_dir = self.folder_path / "django_new/md/"
         docs_dir.mkdir(parents=True, exist_ok=True)
 
-        now = datetime.now().isoformat()  # noqa: DTZ005 - local time, because it is shown to the user
+        now = datetime.now().isoformat()
         content = ""
 
         if self.ctx.params["project"] is True:
@@ -151,7 +155,7 @@ date: {now}
 </head>
 <body>
 <main>
-"""  # noqa: E501 - minified CSS
+"""
 
         md = MarkdownIt().use(front_matter_plugin)
 

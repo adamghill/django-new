@@ -18,7 +18,9 @@ class Transformation:
         try:
             path.relative_to(self.root_path.resolve())
         except ValueError as e:
-            raise ValueError(f"Path '{path}' is not within the project root '{self.root_path}'") from e
+            raise ValueError(
+                f"Path '{path}' is not within the project root '{self.root_path}'"
+            ) from e
 
     def get_path(self, path: str | Path) -> Path:
         path = (self.root_path / path).resolve()
