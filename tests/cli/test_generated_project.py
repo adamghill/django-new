@@ -311,3 +311,20 @@ def test_starter_invalid_files(temp_path):
     assert "index.html" not in stderr
     # Nothing is copied when a file is invalid
     assert list((temp_path / "mysite").iterdir()) == []
+
+
+def test_project_structure_shows_hidden_files(temp_path):
+    create(temp_path, "site", "--web")
+    (temp_path / ".git").mkdir()
+    (temp_path / ".git/HEAD").write_text("")
+    (temp_path / ".DS_Store").write_text("")
+
+    result = create(temp_path, "blog", "--web")
+    summary = max((temp_path / "django_new/md").glob("*.md")).read_text()
+
+    for output in (result.stdout, summary):
+        assert "── .env\n" in output
+        assert "── .gitignore\n" in output
+        assert ".git\n" not in output
+        assert "HEAD" not in output
+        assert ".DS_Store" not in output

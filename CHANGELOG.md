@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Show which files in a starter have invalid template syntax, instead of a traceback.
+- Show hidden files, e.g. `.env`, in the project structure.
 
 ## 0.8.0
 
