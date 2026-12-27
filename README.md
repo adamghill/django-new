@@ -43,7 +43,7 @@
 - Project-specific files, e.g. `settings.py`, should be in a `config` directory.
 - When creating a new app in a project, it should automatically be added to `INSTALLED_APPS`.
 - Tests should be written with `pytest` and should be located in a `tests` directory under the project root.
-- Settings should be split into multiple files per environment (e.g. `config/settings/base.py`, `config/settings/production.py`, etc.)
+- One `settings.py` that reads environment variables is enough for a new project. [Split it](docs/source/usage.md#split-settings-by-environment) when some settings only belong in one environment.
 
 ## Usage 📖
 
