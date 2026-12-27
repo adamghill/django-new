@@ -90,14 +90,14 @@ def create_project(
     web: bool = typer.Option(False, "--web", help="Create a website."),  # noqa: FBT001
     worker: bool = typer.Option(False, "--worker", help="Create a worker."),  # noqa: FBT001
     python_version: str = typer.Option(
-        ">=3.10",
+        ">=3.11",
         "--python",
-        help="Python version requirement (e.g., '>=3.10', '>=3.12,<3.15').",
+        help="Python version requirement (e.g., '>=3.11', '>=3.12,<3.15').",
     ),
     django_version: str = typer.Option(
-        ">=5",
+        ">=5.2",
         "--django",
-        help="Django version requirement (e.g., '>=5', '>=4.2,<5.0').",
+        help="Django version requirement (e.g., '>=5.2', '>=6.0,<6.1').",
     ),
     template: str | None = typer.Option(
         None,

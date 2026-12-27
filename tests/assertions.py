@@ -23,7 +23,7 @@ def assert_file_missing(path: Path):
     assert not path.exists()
 
 
-def assert_base_project(path: Path, name: str, django_version: str = ">=5"):
+def assert_base_project(path: Path, name: str, django_version: str = ">=5.2"):
     print_directory_structure(path)
 
     assert_folder(path)
@@ -36,7 +36,7 @@ def assert_base_project(path: Path, name: str, django_version: str = ">=5"):
     assert_file(path / ".env")
 
 
-def assert_project(path: Path, name: str, django_version: str = ">=5"):
+def assert_project(path: Path, name: str, django_version: str = ">=5.2"):
     assert_base_project(path=path, name=name, django_version=django_version)
 
     assert_folder(path / "tests")
