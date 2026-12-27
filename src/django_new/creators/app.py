@@ -312,13 +312,16 @@ class WorkerAppCreator(AppCreator):
     def create(self) -> None:
         super().create()
 
-        # `django.tasks` was added in Django 6.0, so other projects get an empty `tasks.py`
-        has_tasks = self.django_version is not None and project_can_use_django(
-            (6, 0), self.django_version
-        )
+        if self.django_version and project_can_use_django((6, 0), self.django_version):
+            # Create tasks.py with an example that uses `django.tasks`, which was added in Django 6.0
+            resource_path = "templates/worker_template"
+        else:
+            # Create an empty tasks.py
+            resource_path = "templates"
+
         create_file(
             template_file=TemplateFile(path=self.folder / self.app_name / "tasks.py"),
-            resource_path="templates/worker_template" if has_tasks else "templates",
+            resource_path=resource_path,
         )
 
         # Remove default views.py
