@@ -1,9 +1,11 @@
 import logging
 from io import StringIO
 
+from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from rich.console import Console
 
 try:
+    import django
     from django.core.management import call_command as django_call_command
 except ImportError as exc:
     # This should never happen because `Django` is a dependency of `django-new`
@@ -46,3 +48,19 @@ def call_command(*args) -> tuple[str, str]:
     stderr_str = err.getvalue()
 
     return (stdout_str, stderr_str)
+
+
+def project_can_use_django(minimum: tuple[int, int], requirement: str) -> bool:
+    """Whether a new project can use features that were added in the `minimum` version of Django.
+
+    The project is expected to use the version of Django that `django-new` runs on, unless its
+    requirement, e.g. `>=5.2,<6`, excludes it.
+    """
+
+    if minimum > django.VERSION:
+        return False
+
+    try:
+        return SpecifierSet(requirement).contains(django.get_version(), prereleases=True)
+    except InvalidSpecifier:
+        return False

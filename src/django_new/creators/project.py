@@ -202,7 +202,10 @@ class MinimalProjectCreator(ProjectCreator):
         super().create(python_version=python_version, django_version=django_version)
 
         app_creator_class(
-            app_name=self.name, folder=self.folder / self.name, minimal_root=self.folder
+            app_name=self.name,
+            folder=self.folder / self.name,
+            minimal_root=self.folder,
+            django_version=django_version,
         ).create()
 
         logger.debug("Move app to project folder")

@@ -277,6 +277,7 @@ def create_project(
                     app_name=subclassed_app_name,
                     folder=folder_path,
                     is_new_project=not project_already_existed,
+                    django_version=None if project_already_existed else django_version,
                 ).create()
     except CommandError as e:
         # Escaped because the message can contain square brackets, which `rich` would use as markup

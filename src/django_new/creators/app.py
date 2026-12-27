@@ -5,7 +5,7 @@ from django_new.parser import get_class_name
 from django_new.templater.django_template import TemplateFile, create_file
 from django_new.transformer import Transformation
 from django_new.transformer.operations.python import AddImport, AddVariable, AppendToList
-from django_new.utils import call_command, stderr, stdout
+from django_new.utils import call_command, project_can_use_django, stderr, stdout
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +23,7 @@ class AppCreator:
         *,
         is_new_project: bool = False,
         minimal_root: Path | None = None,
+        django_version: str | None = None,
     ):
         """Initialize the creator.
 
@@ -31,6 +32,7 @@ class AppCreator:
             folder: The folder to create the app in
             is_new_project: Whether the app is the first one in a project that was just created
             minimal_root: The project's root folder when the app is being merged into a minimal project
+            django_version: The new project's Django requirement, or `None` for an existing project, where it is unknown
         """
 
         if app_name is None:
@@ -44,6 +46,7 @@ class AppCreator:
         self.is_new_project = is_new_project
         self.is_minimal = minimal_root is not None
         self.project_folder = minimal_root or folder
+        self.django_version = django_version
 
     def create(self) -> None:
         """Create a new Django app."""
@@ -309,8 +312,14 @@ class WorkerAppCreator(AppCreator):
     def create(self) -> None:
         super().create()
 
-        # Create tasks.py
-        create_file(template_file=TemplateFile(path=self.folder / self.app_name / "tasks.py"))
+        # `django.tasks` was added in Django 6.0, so other projects get an empty `tasks.py`
+        has_tasks = self.django_version is not None and project_can_use_django(
+            (6, 0), self.django_version
+        )
+        create_file(
+            template_file=TemplateFile(path=self.folder / self.app_name / "tasks.py"),
+            resource_path="templates/worker_template" if has_tasks else "templates",
+        )
 
         # Remove default views.py
         (self.folder / self.app_name / "views.py").unlink(missing_ok=True)

@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 
+import django
 import pytest
 
 from django_new.cli import typer_app as app
@@ -370,3 +371,45 @@ def test_minimal_with_incompatible_flag(temp_path, args):
     assert result.exit_code == 1
     assert "Cannot use --minimal with --project, --app, or --starter" in result.stderr
     assert_file_missing(temp_path / "mini")
+
+
+RUN_TASK = """
+import django; django.setup()
+from %s.tasks import add
+print(add.enqueue(1, 2).return_value)
+"""
+
+
+@pytest.mark.skipif(django.VERSION < (6, 0), reason="django.tasks was added in Django 6.0")
+@pytest.mark.parametrize(
+    ("args", "name"), [((), "worker"), (("--minimal",), "mini"), (("--django", ">=6.0"), "worker")]
+)
+def test_worker_example_task(temp_path, args, name):
+    create(temp_path, "mini", "--worker", *args)
+
+    settings = "mini.settings" if name == "mini" else "config.settings"
+    assert run_python(temp_path, RUN_TASK % name, settings=settings) == "3"
+
+
+@pytest.mark.parametrize("args", [(), ("--minimal",)])
+@pytest.mark.parametrize("django_version", [">=5.2,<6", "not a version"])
+def test_worker_without_django_tasks(temp_path, args, django_version):
+    create(temp_path, "mini", "--worker", "--django", django_version, *args)
+
+    folder = "mini" if args else "worker"
+    assert (temp_path / folder / "tasks.py").read_text() == ""
+
+
+@pytest.mark.skipif(django.VERSION >= (6, 0), reason="Django 6.0 has django.tasks")
+def test_worker_on_older_django(temp_path):
+    create(temp_path, "mini", "--worker")
+
+    assert (temp_path / "worker/tasks.py").read_text() == ""
+
+
+def test_worker_in_existing_project(temp_path):
+    """The project's version of Django is unknown."""
+    create(temp_path, "site", "--project")
+    create(temp_path, "jobs", "--worker")
+
+    assert (temp_path / "jobs/tasks.py").read_text() == ""
