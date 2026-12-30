@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.10.0
+
 - Add an example task to new `--worker` projects that use Django 6.0 or newer.
 - Show what to add to `INSTALLED_APPS` and `urlpatterns` when the project's `settings.py` or `urls.py` can't be found, e.g. when settings are split into multiple files.
 
