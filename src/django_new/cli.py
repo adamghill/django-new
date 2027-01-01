@@ -43,7 +43,7 @@ class DjangoNewType(str, Enum):
     APP = "app"
 
 
-def version_callback(show_version: Annotated[bool, typer.Option()] = False) -> None:
+def version_callback(show_version: Annotated[bool | None, typer.Option()] = False) -> None:
     """Show the version and exit.
 
     Args:

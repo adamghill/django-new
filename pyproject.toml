@@ -42,7 +42,8 @@ Changelog = "https://github.com/adamghill/django-new/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
-    "pytest>=8.4.2",
+    "pytest>=9",
+    "typeguard>=4.8",
     "pytest-django>=4.11.1",
     "pytest-cov>=7.0.0",
     "pyfakefs>=5.10.2",
@@ -102,6 +103,7 @@ addopts = [
   "--failed-first",
   "--tb=short",
   "-m=not slow",
+  "--typeguard-packages=django_new",
 ]
 testpaths = [
     "tests"
